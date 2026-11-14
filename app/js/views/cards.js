@@ -31,7 +31,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   let head='<tr><th></th>';months.forEach((mo,i)=>{head+='<th>'+mo.lab+(i===0?' ·venc':'')+'</th>';});head+='</tr>';
   let totrow='<tr class="tot"><th>Total ARS</th>';colTot.forEach(v=>{totrow+='<td>'+(v>0?money(v):'—')+'</td>';});totrow+='</tr>';
   let h='<div class="acchero"><div class="ahlbl">Vencido · a pagar (todas)</div><div class="big neg">'+money(totV)+'</div>'+
-    '<div class="acccells"><div class="acccell"><div class="acl">Próximo venc.</div><div class="acv" style="color:var(--warn)">'+money(totP)+'</div></div>'+
+    '<div class="acccells"><div class="acccell"><div class="acl">Próximo venc.</div><div class="acv" style="color:var(--neutral-num)">'+money(totP)+'</div></div>'+
     '<div class="acccell"><div class="acl">Meses siguientes</div><div class="acv">'+money(colTot.slice(2).reduce((a,b)=>a+b,0))+'</div></div></div></div>';
   // ---- Nivel de endeudamiento (evolución de la deuda total) ----
   const hoyStr=localDate(TODAY);
@@ -48,7 +48,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   let dbars='';{const W=340,H=110,padX=10,padT=16,padB=18,n=dSeries.length,max=Math.max(1,...dSeries.map(s=>s.v));
     const gap=(W-2*padX)/n,bw=gap*0.5,plot=H-padT-padB;
     dSeries.forEach((s,i)=>{const x=padX+gap*i+(gap-bw)/2,bh=Math.max(2,s.v/max*plot),y=padT+plot-bh;
-      dbars+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" fill="'+(i===n-1?'var(--expense)':'rgba(244,117,123,.45)')+'"/>';
+      dbars+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" fill="'+(i===n-1?'var(--expense)':'var(--tint-neg-b)')+'"/>';
       dbars+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" font-size="8.5" fill="var(--muted)" text-anchor="middle">'+kfmt(s.v)+'</text>';
       dbars+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-5)+'" font-size="9" fill="var(--muted2)" text-anchor="middle">'+s.lab+'</text>';});
     dbars='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+dbars+'</svg>';}

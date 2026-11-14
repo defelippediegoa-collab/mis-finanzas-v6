@@ -76,9 +76,9 @@ function renderFlow(){
 function pieSVG(arr,total){
   const R=120,cx=130,cy=130;let ang=-Math.PI/2,p='';
   arr.forEach(a=>{const f=a.v/total,a2=ang+f*2*Math.PI;
-    if(f>=0.9999){p='<circle cx="130" cy="130" r="120" fill="'+a.color+'" stroke="#15171c" stroke-width="2"/>';return;}
+    if(f>=0.9999){p='<circle cx="130" cy="130" r="120" fill="'+a.color+'" stroke="var(--bg2)" stroke-width="2"/>';return;}
     const x1=cx+R*Math.cos(ang),y1=cy+R*Math.sin(ang),x2=cx+R*Math.cos(a2),y2=cy+R*Math.sin(a2),lg=f>0.5?1:0;
-    p+='<path d="M130 130 L'+x1+' '+y1+' A120 120 0 '+lg+' 1 '+x2+' '+y2+' Z" fill="'+a.color+'" stroke="#15171c" stroke-width="2"/>';ang=a2;});
+    p+='<path d="M130 130 L'+x1+' '+y1+' A120 120 0 '+lg+' 1 '+x2+' '+y2+' Z" fill="'+a.color+'" stroke="var(--bg2)" stroke-width="2"/>';ang=a2;});
   return '<svg width="260" height="260" viewBox="0 0 260 260">'+p+'</svg>';
 }
 function lineSVG(vals){

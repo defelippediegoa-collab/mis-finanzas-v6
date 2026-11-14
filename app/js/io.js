@@ -12,6 +12,8 @@ $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
     if(!confirm('El archivo tiene '+d.tx.length+' movimientos, '+d.accounts.length+' cuentas y '+d.reminders.length+' recordatorios.\n\n¿Reemplazar los datos actuales ('+DB.tx.length+' movimientos)?'))return;
     DB=d;persist();render();toast(DB.tx.length+' movimientos cargados');}catch(err){toast('No se pudo leer el archivo');}};r.readAsText(f);e.target.value='';};
 $('#demoBtn').onclick=()=>{DB=normalize(defaultDB());persist();render();$('#menu').classList.remove('on');toast('Ejemplo cargado');};
+$('#themeBtn').onclick=()=>{$('#menu').classList.remove('on');applyTheme(CFG.theme==='dark'?'light':'dark',true);render();if(detail&&detailRefresh)detailRefresh();};
+applyTheme(CFG.theme||'light',false);
 // Borrar todo: doble confirmación (con palabra escrita), copia de seguridad automática y SIN subir a la nube.
 $('#wipeBtn').onclick=()=>{$('#menu').classList.remove('on');const n=DB.tx.length;
   if(!confirm('Vas a borrar TODOS los datos de este teléfono ('+n+' movimientos, '+DB.accounts.length+' cuentas).\n\nLa nube NO se toca y la sincronización automática se desactiva. Antes de borrar se descarga una copia.\n\n¿Seguir?'))return;

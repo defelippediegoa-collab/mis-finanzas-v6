@@ -180,7 +180,7 @@ function tkSumHint(){const sum=tkSum(),tot=parseFloat($('#tk-total').value);cons
   if(isNaN(tot)){el.innerHTML='Suma de ítems: <b>'+money(sum,TK.currency)+'</b> · <a href="#" id="tkUseSum">usar como total</a>';}
   else{const diff=Math.round((tot-sum)*100)/100,tol=Math.max(tot*0.005,TK.items.length);
     el.innerHTML=Math.abs(diff)<=tol?('Suma de ítems '+money(sum,TK.currency)+' ✓ coincide con el total'):
-      ('<span style="color:var(--warn,#e0bd6a)">Suma de ítems '+money(sum,TK.currency)+' ≠ total '+money(tot,TK.currency)+' (dif. '+money(diff,TK.currency)+')</span> · <a href="#" id="tkUseSum">usar la suma</a>');}
+      ('<span style="color:var(--warn)">Suma de ítems '+money(sum,TK.currency)+' ≠ total '+money(tot,TK.currency)+' (dif. '+money(diff,TK.currency)+')</span> · <a href="#" id="tkUseSum">usar la suma</a>');}
   const a=$('#tkUseSum');if(a)a.onclick=e=>{e.preventDefault();$('#tk-total').value=sum;tkSumHint();};
 }
 $('#tk-total').oninput=tkSumHint;

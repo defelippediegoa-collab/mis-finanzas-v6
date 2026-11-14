@@ -43,7 +43,7 @@ function renderProjMonths(){
     const root={};
     items.forEach(it=>{let node=root;it.path.forEach((key,idx)=>{if(!node[key])node[key]={total:0,type:it.type,kids:{},n:0,item:null,keys:[],npaid:0};if(!it.paid)node[key].total+=it.amt;node[key].n++;if(it.key){node[key].keys.push(it.key);if(it.paid)node[key].npaid++;}if(idx===it.path.length-1)node[key].item=it;node=node[key].kids;});});
     let lines=items.length?('<div class="pjtree">'+pjTreeHTML(root)+'</div>'):'<div class="mline"><span>Sin movimientos proyectados</span><span></span></div>';
-    html+='<div class="mcard"><div class="mh"><span class="mn">'+monthName(dd)+(esMesActual?' <span class="mnow">· en curso</span>':'')+'</span><span class="mb '+sgn(running)+'">'+money(running)+'</span></div><div class="mbody"><div class="mc"><div class="ml">Ingresos</div><div class="mv '+sgn(inc)+'">'+money(inc)+'</div></div><div class="mc"><div class="ml">Gastos</div><div class="mv '+sgn(exp)+'">'+money(exp)+'</div></div><div class="mc"><div class="ml">Neto</div><div class="mv '+sgn(inc-exp)+'">'+money(inc-exp)+'</div></div></div>'+lines+'</div>';
+    html+='<div class="mcard"><div class="mh"><span class="mn">'+monthName(dd)+(esMesActual?' <span class="mnow">· en curso</span>':'')+'</span><span class="mb '+sgn(running)+'">'+money(running)+'</span></div><div class="mbody"><div class="mc"><div class="ml">Ingresos</div><div class="mv '+sgn(inc)+'">'+money(inc)+'</div></div><div class="mc"><div class="ml">Gastos</div><div class="mv '+dz(exp)+'">'+money(exp)+'</div></div><div class="mc"><div class="ml">Neto</div><div class="mv '+sgn(inc-exp)+'">'+money(inc-exp)+'</div></div></div>'+lines+'</div>';
   }
   $('#pj-months').innerHTML=html;
   $('#pj-chart').innerHTML=projChart(series);

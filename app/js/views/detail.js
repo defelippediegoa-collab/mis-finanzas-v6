@@ -19,7 +19,7 @@ function openAccountDetail(name){
       '<div style="display:flex;gap:18px;margin-top:10px">'+
       '<div><div class="dl">Vencido · a pagar</div><div style="font-weight:700;color:var(--expense)">'+money(s.aPagar,c)+'</div></div>'+
       '<div><div class="dl">Próximo vencimiento</div><div style="font-weight:700;color:var(--expense)">'+money(s.restante,c)+'</div></div></div></div>';
-    h+='<div class="editbtn" id="payCardBtn" style="background:var(--accent);color:#fff;border:none">Pagar tarjeta (liquidación)</div>';
+    h+='<div class="editbtn" id="payCardBtn" style="background:var(--accent-fill);color:var(--on-accent);border:none">Pagar tarjeta (liquidación)</div>';
   } else {const b=liveBalance(name);h+='<div class="dhero"><div class="dl">'+name+(a?(' · '+a.type):'')+'</div><div class="dv '+sgn(b)+'">'+money(b,c)+'</div></div>';}
   h+='<div class="editbtn" id="editAccBtn">Editar cuenta</div>';
   if(isCard)h+='<div class="cardmode"><button class="cm'+(detCardMode==='gasto'?' on':'')+'" id="cmGasto">Mes de gasto</button><button class="cm'+(detCardMode==='venc'?' on':'')+'" id="cmVenc">Mes de vencimiento</button></div>';

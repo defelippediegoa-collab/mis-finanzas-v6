@@ -152,8 +152,8 @@ function openPanelDetail(kind){
     title='Recordatorios pendientes · '+monthName(cur).split(' ')[0];
     const rows=unpaidRems(m);let t2=0;h='<div class="debtlist">';
     rows.forEach(r=>{const v=toARS(remAmount(r,m),curOf(r.account))||0;t2+=v;
-      h+='<div class="debtrow"><div class="dinfo"><div class="dn">'+esc(r.name)+'</div><div class="ds">'+(r.category?esc(r.category):'')+(r.account?' · '+esc(r.account):'')+'</div></div><div class="damt" style="color:var(--warn)">'+money(v)+'</div></div>';});
-    h+='</div><div class="debttot"><span>Total pendiente</span><span style="color:var(--warn)">'+money(t2)+'</span></div>';
+      h+='<div class="debtrow"><div class="dinfo"><div class="dn">'+esc(r.name)+'</div><div class="ds">'+(r.category?esc(r.category):'')+(r.account?' · '+esc(r.account):'')+'</div></div><div class="damt" style="color:var(--neutral-num)">'+money(v)+'</div></div>';});
+    h+='</div><div class="debttot"><span>Total pendiente</span><span style="color:var(--neutral-num)">'+money(t2)+'</span></div>';
     if(!rows.length)h='<div class="empty" style="padding:22px">Sin recordatorios pendientes este mes.</div>';
   }
   else if(kind==='venc'){
@@ -168,7 +168,7 @@ function openPanelDetail(kind){
     const rp=remDebtARS(m);
     h='<div class="finrow" style="padding-top:12px"><span>Ingresos</span><span class="pos">+'+money(I)+'</span></div>'+
       '<div class="finrow"><span>Gastos (tarjeta + contado)</span><span class="neg">−'+money(C)+'</span></div>'+
-      '<div class="finrow"><span>Recordatorios pendientes</span><span style="color:var(--warn)">−'+money(rp)+'</span></div>'+
+      '<div class="finrow"><span>Recordatorios pendientes</span><span style="color:var(--neutral-num)">−'+money(rp)+'</span></div>'+
       '<div class="finrow" style="border-top:1px solid var(--line);padding-top:9px"><span><b>Balance del mes</b></span><span class="'+sgn(I-C-rp)+'"><b>'+money(I-C-rp)+'</b></span></div>'+
       '<div class="ds" style="padding:6px 16px 14px;color:var(--muted2)">Tocá Gastos, Ingresos o Recordatorios para ver cada lista.</div>';
   }

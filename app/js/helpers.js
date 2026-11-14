@@ -18,6 +18,11 @@ function refreshNoteSuggestions(){const seen=new Set();DB.tx.forEach(t=>{const n
 function ym(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function ymOf(s){return s.slice(0,7);}
 function monthName(d){return d.toLocaleDateString('es-AR',{month:'short',year:'numeric'}).replace('.','');}
+// Tema claro ("Arena", por defecto) u oscuro. Se guarda por dispositivo en CFG.theme; index.html lo aplica antes de pintar.
+function applyTheme(t,save){const dark=t==='dark';const de=document.documentElement;if(dark)de.setAttribute('data-theme','dark');else de.removeAttribute('data-theme');
+  const m=$('#metaTheme');if(m)m.setAttribute('content',dark?'#0e0f17':'#F2E8CC');
+  const b=$('#themeBtn');if(b)b.textContent=dark?'☀️ Tema claro':'🌙 Tema oscuro';
+  if(save){CFG.theme=dark?'dark':'light';saveCfg();}}
 function cssv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 function colorFor(c,i){return cssv(CAT_COLOR[c]||PALETTE[i%PALETTE.length]);}
 let _pushT=null;
