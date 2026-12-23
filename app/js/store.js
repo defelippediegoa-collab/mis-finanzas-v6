@@ -1,6 +1,6 @@
 /* ---------- storage ---------- */
 // v6: los datos viven en fin_db_v5 (se sincronizan); la configuración del dispositivo en fin_cfg_v5 (nunca viaja).
-const APP_VERSION='6.15.0';
+const APP_VERSION='6.16.0';
 const KEY='fin_db_v5',KEY_V4='fin_db_v4',CFG_KEY='fin_cfg_v5';
 const DEF_CFG={syncUrl:'',syncToken:'',syncAuto:false,aiModel:'',aiEffort:'low',inboxDoneQueue:[],lastInboxPoll:0,priceBasis:'paid',theme:'light'};
 const CFG=(()=>{try{return Object.assign({},DEF_CFG,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'));}catch(e){return Object.assign({},DEF_CFG);}})();
@@ -11,7 +11,7 @@ const Store={_m:null,
   save(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){this._m=d;}}};
 // Clave normalizada para agrupar ítems/comercios/reglas: minúsculas, sin acentos ni símbolos.
 function normKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();}
-// Categoría = QUÉ es el gasto. "Para quién" va en etiquetas y fijo/variable en DB.fixed.
+// Categoría = QUÉ es el gasto. "Para quién" va en etiquetas y fijo/variable/discrecional en DB.fixed.
 const DEF_CATS={expense:['Vivienda','Supermercado','Comida afuera','Auto','Colegio','Salud y cuidado','Suscripciones y teléfono','Gustos','Familia y regalos','Vacaciones','Financieros','Sin clasificar'],income:['Sueldo','Extras','Ayuda familiar','Reintegros']};
 const DEF_SUBS={'Vivienda':['Alquiler','Servicios','Municipal','Internet','Arreglos'],'Supermercado':[],'Comida afuera':['Delivery','Trabajo','Kiosco','Salidas'],'Auto':['Nafta','Peaje','Seguro','Patente','Mecánico'],'Colegio':['Cuota','Matrícula','Materiales','Eventos'],'Salud y cuidado':['Farmacia','Consultas','Psicología','Peluquería','Deporte'],'Suscripciones y teléfono':['Suscripciones','Telefonía'],'Gustos':['Cerveza','Cigarrillos','Tecnología','Ropa','Hobbies'],'Familia y regalos':['Regalos','Gastos Meli'],'Vacaciones':['Viaje','Alojamiento','Salidas'],'Financieros':['Intereses','Impuestos','Seguro de vida'],'Sin clasificar':[],'Sueldo':['Aguinaldo','Bono'],'Extras':['Changas','Cashback','Asignaciones','Rendimientos'],'Ayuda familiar':[],'Reintegros':[]};
 const DEF_FIXED={'Vivienda|Alquiler':1,'Vivienda|Servicios':1,'Vivienda|Municipal':1,'Vivienda|Internet':1,'Auto|Seguro':1,'Auto|Patente':1,'Colegio|Cuota':1,'Colegio|Matrícula':1,'Suscripciones y teléfono|Suscripciones':1,'Suscripciones y teléfono|Telefonía':1,'Financieros|Intereses':1,'Financieros|Seguro de vida':1};
@@ -53,8 +53,10 @@ function normalize(d,opts){opts=opts||{};
     if(opts.takeSync&&d.syncUrl&&!CFG.syncUrl){CFG.syncUrl=d.syncUrl;CFG.syncAuto=!!d.syncAuto;saveCfg();}
     delete d.syncUrl;delete d.syncAuto;}
   d.updatedAt=d.updatedAt||0;d.paid=d.paid||{};d.schema=5;d.rules=Array.isArray(d.rules)?d.rules:[];d.loans=Array.isArray(d.loans)?d.loans:[];d.fixed=d.fixed||{};d.tagHints=Array.isArray(d.tagHints)?d.tagHints:[];d.epoch=d.epoch||0;
-  ['ocasional','excepcional'].forEach(g=>{if(!d.tagHints.includes(g))d.tagHints.push(g);}); // así el conector de Claude también las ofrece
+  ['discrecional','ocasional','excepcional'].forEach(g=>{if(!d.tagHints.includes(g))d.tagHints.push(g);}); // así el conector de Claude también las ofrece
   d.cats=d.cats||JSON.parse(JSON.stringify(DEF_CATS));d.subs=d.subs||JSON.parse(JSON.stringify(DEF_SUBS));
+  // Discrecional (se elige hacerlo): marca inicial, una sola vez; después manda lo que se cambie en Categorías
+  if(!d.discInit){d.discInit=1;const S=c=>['',...(d.subs[c]||[])].map(s=>c+'|'+s);['Comida afuera|','Comida afuera|Delivery','Comida afuera|Kiosco','Comida afuera|Salidas',...S('Gustos'),...S('Vacaciones')].forEach(k=>{if(!d.fixed[k])d.fixed[k]=2;});}
   d.accounts=d.accounts||[];
   const known=new Set(d.accounts.map(a=>a.name));
   const seen=new Set();

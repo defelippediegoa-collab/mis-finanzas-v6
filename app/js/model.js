@@ -6,14 +6,16 @@ function effects(name,filter){let s=0;DB.tx.forEach(t=>{if(t.hist||t.pending)ret
   else if(t.type==='transfer'){if(t.to===name)s+=(t.amountTo!=null?t.amountTo:t.amount);if(t.from===name)s-=t.amount;}});return s;}
 // Categoría de los reintegros: la del esquema en uso
 function refundCat(){const c=['Reintegros','Por Devoluciones'].find(x=>DB.cats.income.includes(x));if(c)return c;DB.cats.income.push('Reintegros');return'Reintegros';}
-// ¿Es un gasto fijo? La marca vive en DB.fixed['categoría|sub'] y se cambia en el administrador de categorías.
-function isFixed(t){return !!(DB.fixed&&DB.fixed[(t.category||'')+'|'+(t.sub||'')]);}
-// Ocasional y excepcional dependen de cada gasto, no de la subcategoría: son dos etiquetas reservadas que le ganan a fijo/variable.
-const KIND_TAGS=['ocasional','excepcional'];
-function fixTag(g){return /^oca[sc]ional(es)?$/.test(g)?'ocasional':/^exc?ep?cional(es)?$/.test(g)?'excepcional':g;}
-function kindTag(t){const l=(t.tags||[]).map(fixTag);return l.includes('excepcional')?'excepcional':l.includes('ocasional')?'ocasional':'';}
+// Tipo de gasto. El habitual sale de la subcategoría: DB.fixed['categoría|sub'] = 1 fijo, 2 discrecional, sin marca variable (se cambia en Categorías).
+// Un gasto puntual puede llevar otro tipo como etiqueta reservada, que le gana al habitual.
+const KIND_TAGS=['fijo','variable','discrecional','ocasional','excepcional'];
+const KIND_NAME={fijo:'Fijo',variable:'Variable',discrecional:'Discrecional',ocasional:'Ocasional',excepcional:'Excepcional'};
+function fixTag(g){return /^oca[sc]ional(es)?$/.test(g)?'ocasional':/^exc?ep?cional(es)?$/.test(g)?'excepcional':/^disc?re[sc]ional(es)?$/.test(g)?'discrecional':g;}
+function subKind(cat,sub){const v=(DB.fixed||{})[(cat||'')+'|'+(sub||'')];return v===2?'discrecional':v?'fijo':'variable';}
+function setSubKind(cat,sub,k){DB.fixed=DB.fixed||{};const key=cat+'|'+(sub||'');if(k==='variable')delete DB.fixed[key];else DB.fixed[key]=k==='discrecional'?2:1;}
+function kindTag(t){const l=(t.tags||[]).map(fixTag);return KIND_TAGS.slice().reverse().find(k=>l.includes(k))||'';}
 function setKind(t,k){const l=(t.tags||[]).filter(g=>!KIND_TAGS.includes(fixTag(g)));if(k)l.push(k);if(l.length)t.tags=l;else delete t.tags;}
-function expKind(t){return kindTag(t)||(isFixed(t)?'fijo':'variable');}
+function expKind(t){return kindTag(t)||subKind(t.category,t.sub);}
 // Reintegro: ingreso pendiente "Por Devoluciones" ligado al gasto (por id) o al ticket (por ticketId)
 function createRefundIncome(refOf,o){const rc=refundCat();
   const rec={id:'u'+Date.now()+'r'+Math.floor(Math.random()*900),date:o.due||localDate(),type:'income',account:o.account,category:rc,sub:'',amount:Math.round(o.amount*100)/100,currency:curOf(o.account),note:o.note||'Reintegro',pending:true,refundOf:refOf,source:'app',createdAt:Date.now()};DB.tx.push(rec);return rec;}

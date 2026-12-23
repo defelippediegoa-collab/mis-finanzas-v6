@@ -76,7 +76,7 @@ function applyProposal(id){const it=INBOX.find(x=>x.id===id);if(!it)return;const
     const n=r.next;if('category'in n)r.t.category=n.category;if('sub'in n)r.t.sub=n.sub;if('who'in n){if(n.who)r.t.who=n.who;else delete r.t.who;}if('note'in n)r.t.note=n.note;if(n.tags){if(n.tags.length)r.t.tags=n.tags;else delete r.t.tags;}r.t.updatedAt=at;});
   if(del.size)DB.tx=DB.tx.filter(t=>!del.has(t.id));
   let kept=0;(p.remove||[]).forEach(c=>{const uses=x=>x.category===c.category&&(!c.sub||(x.sub||'')===c.sub);if(DB.tx.some(uses)||DB.reminders.some(uses)){kept++;return;}
-    const fixed=Object.keys(DB.fixed).filter(k=>c.sub?k===c.category+'|'+c.sub:k.startsWith(c.category+'|'));fixed.forEach(k=>delete DB.fixed[k]);
+    const fixed=Object.keys(DB.fixed).filter(k=>c.sub?k===c.category+'|'+c.sub:k.startsWith(c.category+'|')).map(k=>[k,DB.fixed[k]]);fixed.forEach(([k])=>delete DB.fixed[k]);
     u.rules.push(...DB.rules.filter(uses));DB.rules=DB.rules.filter(r=>!uses(r)); // una regla no puede apuntar a una categoría que ya no está
     if(c.sub){const l=DB.subs[c.category]||[],i=l.indexOf(c.sub);if(i<0)return;l.splice(i,1);u.removed.push({category:c.category,sub:c.sub,i,fixed});}
     else ['expense','income'].forEach(k=>{const i=DB.cats[k].indexOf(c.category);if(i<0)return;DB.cats[k].splice(i,1);u.removed.push({kind:k,category:c.category,i,subs:DB.subs[c.category]||[],fixed});if(!DB.cats.expense.includes(c.category)&&!DB.cats.income.includes(c.category))delete DB.subs[c.category];});});
@@ -87,7 +87,7 @@ function applyProposal(id){const it=INBOX.find(x=>x.id===id);if(!it)return;const
 function claudeUndo(){try{const u=JSON.parse(localStorage.getItem(CL_UNDO)||'null');return u&&u.epoch===(DB.epoch||0)?u:null;}catch(e){return null;}}
 function undoProposal(){const u=claudeUndo();if(!u)return;const now=Date.now();let back=0,kept=0;
   u.removed.slice().reverse().forEach(c=>{if(c.sub){const l=DB.subs[c.category]=DB.subs[c.category]||[];if(!l.includes(c.sub))l.splice(c.i,0,c.sub);}
-    else{if(!DB.cats[c.kind].includes(c.category))DB.cats[c.kind].splice(c.i,0,c.category);DB.subs[c.category]=[...new Set([...c.subs,...(DB.subs[c.category]||[])])];}c.fixed.forEach(k=>{DB.fixed[k]=1;});});
+    else{if(!DB.cats[c.kind].includes(c.category))DB.cats[c.kind].splice(c.i,0,c.category);DB.subs[c.category]=[...new Set([...c.subs,...(DB.subs[c.category]||[])])];}c.fixed.forEach(k=>{if(Array.isArray(k))DB.fixed[k[0]]=k[1];else DB.fixed[k]=1;});});
   u.rules.forEach(r=>{if(!DB.rules.some(x=>x.id===r.id))DB.rules.push(r);});
   u.tx.forEach(({del,t})=>{const i=DB.tx.findIndex(x=>x.id===t.id);
     if(del?i>=0:(i<0||DB.tx[i].updatedAt!==u.at)){kept++;return;} // lo tocaste después: no se pisa

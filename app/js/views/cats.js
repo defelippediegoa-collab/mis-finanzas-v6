@@ -6,8 +6,13 @@ function renderCatList(){const cats=DB.cats[mgrKind];$('#catList').innerHTML=cat
   document.querySelectorAll('#catList .cx').forEach(b=>b.onclick=()=>{if(confirm('¿Borrar categoría "'+b.dataset.c+'"?')){DB.cats[mgrKind]=DB.cats[mgrKind].filter(x=>x!==b.dataset.c);delete DB.subs[b.dataset.c];persist();renderCatList();}});
   fill($('#subCatSel'),cats,mgrSubCat&&cats.includes(mgrSubCat)?mgrSubCat:cats[0]);mgrSubCat=$('#subCatSel').value;renderSubList();}
 $('#subCatSel').onchange=()=>{mgrSubCat=$('#subCatSel').value;renderSubList();};
-function renderSubList(){const subs=DB.subs[mgrSubCat]||[];$('#subList').innerHTML=subs.length?subs.map(s=>'<div class="chip"><span>'+s+'</span>'+(mgrKind==='expense'?'<button class="cfix'+((DB.fixed||{})[mgrSubCat+'|'+s]?' on':'')+'" data-s="'+esc(s)+'">'+((DB.fixed||{})[mgrSubCat+'|'+s]?'fijo':'variable')+'</button>':'')+'<button class="cx" data-s="'+s+'">×</button></div>').join(''):'<div class="empty" style="padding:14px">Sin subcategorías</div>';
-  document.querySelectorAll('#subList .cfix').forEach(b=>b.onclick=()=>{DB.fixed=DB.fixed||{};const k=mgrSubCat+'|'+b.dataset.s;if(DB.fixed[k])delete DB.fixed[k];else DB.fixed[k]=1;persist();renderSubList();});
+// Tocar el tipo lo va cambiando: variable → fijo → discrecional. La primera fila es para los gastos sin subcategoría.
+const SUB_KINDS=['variable','fijo','discrecional'];
+function renderSubList(){const subs=DB.subs[mgrSubCat]||[],exp=mgrKind==='expense'&&mgrSubCat;
+  const kb=s=>{if(!exp)return'';const k=subKind(mgrSubCat,s);return'<button class="cfix'+(k!=='variable'?' on':'')+'" data-s="'+esc(s)+'">'+k+'</button>';};
+  $('#subList').innerHTML=(exp?'<div class="ds" style="padding:4px 18px 6px;color:var(--muted)">Tocá el tipo para cambiarlo: variable, fijo o discrecional.</div><div class="chip"><span style="color:var(--muted)">'+(subs.length?'Sin subcategoría':'Toda la categoría')+'</span>'+kb('')+'</div>':'')+
+    (subs.length?subs.map(s=>'<div class="chip"><span>'+s+'</span>'+kb(s)+'<button class="cx" data-s="'+s+'">×</button></div>').join(''):(exp?'':'<div class="empty" style="padding:14px">Sin subcategorías</div>'));
+  document.querySelectorAll('#subList .cfix').forEach(b=>b.onclick=()=>{setSubKind(mgrSubCat,b.dataset.s,SUB_KINDS[(SUB_KINDS.indexOf(subKind(mgrSubCat,b.dataset.s))+1)%3]);persist();renderSubList();});
   document.querySelectorAll('#subList .cx').forEach(b=>b.onclick=()=>{DB.subs[mgrSubCat]=DB.subs[mgrSubCat].filter(x=>x!==b.dataset.s);persist();renderSubList();});}
 $('#addCat').onclick=()=>{const v=$('#newCat').value.trim();if(!v)return;if(!DB.cats[mgrKind].includes(v)){DB.cats[mgrKind].push(v);DB.subs[v]=DB.subs[v]||[];}persist();$('#newCat').value='';renderCatList();};
 $('#addSub').onclick=()=>{const v=$('#newSub').value.trim();if(!v||!mgrSubCat)return;DB.subs[mgrSubCat]=DB.subs[mgrSubCat]||[];if(!DB.subs[mgrSubCat].includes(v))DB.subs[mgrSubCat].push(v);persist();$('#newSub').value='';renderSubList();};

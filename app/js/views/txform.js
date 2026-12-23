@@ -48,12 +48,14 @@ function applyRefund(t,refOf,amtTotal){const on=$('#f-ref-on').checked;const lin
   else createRefundIncome(refOf,{amount:v.amount,account:v.account,due:v.due,note:'Reintegro '+(v.pct?v.pct+'% ':'')+(t.merchant||stripInst(t.note)||t.category||'')});}
 // Etiquetas frecuentes como chips: un toque agrega o quita
 function tagList(){return[...new Set($('#f-tags').value.split(',').map(s=>fixTag(s.trim().toLowerCase().replace(/^#/,''))).filter(Boolean))];}
-// Tipo de gasto: el primer botón muestra lo que ya dice la subcategoría (fijo/variable); los otros dos ponen la etiqueta.
+// Tipo de gasto: viene elegido el habitual de la subcategoría; tocar otro lo cambia solo para este gasto (etiqueta reservada).
+const KIND_HINT={fijo:'Todos los meses, casi lo mismo.',variable:'Necesario, pero cambia cada mes: súper, nafta, farmacia.',discrecional:'Lo elegiste pudiendo no hacerlo: delivery, salidas, gustos.',ocasional:'Pasa cada tanto y es esperable: un cumpleaños, el service del auto.',excepcional:'No lo esperabas y no debería repetirse: una rotura, una urgencia.'};
+function formSubKind(){const s=$('#f-sub').value;return subKind($('#f-category').value,s==='—'?'':s);}
 function kindSync(){const show=fType==='expense'&&!$('#f-who-on').checked;$('#f-kind-wrap').classList.toggle('hidden',!show);if(!show)return;
-  const k=kindTag({tags:tagList()}),s=$('#f-sub').value,fx=isFixed({category:$('#f-category').value,sub:s==='—'?'':s});
-  $('#f-kind').querySelectorAll('.tgc').forEach(b=>{if(!b.dataset.k)b.textContent=fx?'Fijo':'Variable';b.classList.toggle('on',b.dataset.k===k);});
-  $('#f-kind-hint').textContent=k==='ocasional'?'Pasa cada tanto y es esperable: un cumpleaños, el service del auto.':k==='excepcional'?'No lo esperabas y no debería repetirse: una rotura, una urgencia.':(fx?'Fijo':'Variable')+' según la subcategoría.';}
-$('#f-kind').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const o={tags:tagList()};setKind(o,b.dataset.k);$('#f-tags').value=(o.tags||[]).join(', ');renderTagChips();});
+  const d=formSubKind(),k=kindTag({tags:tagList()})||d;
+  $('#f-kind').querySelectorAll('.tgc').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('#f-kind-hint').textContent=KIND_HINT[k]+(k===d?' (habitual de esta subcategoría)':' Solo para este gasto.');}
+$('#f-kind').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const o={tags:tagList()};setKind(o,b.dataset.k===formSubKind()?'':b.dataset.k);$('#f-tags').value=(o.tags||[]).join(', ');renderTagChips();});
 $('#f-sub').addEventListener('change',()=>kindSync());
 function renderTagChips(){const n={};DB.tx.forEach(t=>(t.tags||[]).forEach(g=>{n[g]=(n[g]||0)+1;}));const all=[...new Set([...(DB.tagHints||[]),...Object.keys(n).sort((a,b)=>n[b]-n[a])])].filter(g=>!KIND_TAGS.includes(fixTag(g))).slice(0,10);const on=new Set(tagList());
   $('#f-tagchips').innerHTML=all.map(g=>'<button type="button" class="tgc'+(on.has(g)?' on':'')+'" data-g="'+esc(g)+'">#'+esc(g)+'</button>').join('');

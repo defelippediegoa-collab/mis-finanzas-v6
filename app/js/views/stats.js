@@ -16,8 +16,8 @@ function renderStats(){
   document.querySelectorAll('#legend .leg').forEach(el=>el.onclick=()=>openCategoryDetail(el.dataset.cat));
   renderFlow();renderTagStats();renderItemStats();
 }
-// Gastos del mes por tipo: fijo/variable (marca por subcategoría) y ocasional/excepcional (etiqueta del gasto)
-const KINDS=[['fijo','Fijos','--c7'],['variable','Variables','--c6'],['ocasional','Ocasionales','--c3'],['excepcional','Excepcionales','--c1']];
+// Gastos del mes por tipo (expKind en model.js)
+const KINDS=[['fijo','Fijos','--c7'],['variable','Variables','--c6'],['discrecional','Discrecionales','--c5'],['ocasional','Ocasionales','--c3'],['excepcional','Excepcionales','--c1']];
 function kindRows(m){return DB.tx.filter(t=>t.type==='expense'&&!offMonth(t)&&ymOf(t.date)===m);}
 function renderFixed(){const el=$('#st-fixed');if(!el)return;const by={};let tot=0;
   kindRows(ym(cur)).forEach(t=>{const a=toARS(t.amount,t.currency||'ARS')||0,k=expKind(t);by[k]=(by[k]||0)+a;tot+=a;});
@@ -25,7 +25,8 @@ function renderFixed(){const el=$('#st-fixed');if(!el)return;const by={};let tot
   const extra=(by.ocasional||0)+(by.excepcional||0);
   el.innerHTML='<div class="fixbox"><div class="fixbar">'+KINDS.map(([k,,c])=>by[k]>0?'<i style="width:'+(by[k]/tot*100).toFixed(2)+'%;background:var('+c+')"></i>':'').join('')+'</div>'+
     KINDS.map(([k,n,c])=>'<div class="fixrow" data-k="'+k+'"><span><em style="background:var('+c+')"></em>'+n+(by[k]?' ›':'')+'</span><span><b>'+money(by[k]||0)+'</b> <small>'+Math.round((by[k]||0)/tot*100)+'%</small></span></div>').join('')+
-    (extra>0?'<div class="fixrow fixtot"><span>Mes normal <small>(fijos + variables)</small></span><b>'+money(tot-extra)+'</b></div>':'')+'</div>';
+    (by.discrecional>0?'<div class="fixrow fixtot"><span>Lo necesario <small>(fijos + variables)</small></span><b>'+money((by.fijo||0)+(by.variable||0))+'</b></div>':'')+
+    (extra>0?'<div class="fixrow'+(by.discrecional>0?'':' fixtot')+'"><span>Mes normal <small>(sin ocasionales ni excepcionales)</small></span><b>'+money(tot-extra)+'</b></div>':'')+'</div>';
   el.querySelectorAll('.fixrow[data-k]').forEach(r=>{if(by[r.dataset.k])r.onclick=()=>openExpKindDetail(r.dataset.k);});}
 function openExpKindDetail(k){const ars=t=>toARS(t.amount,t.currency||'ARS')||0,rows=kindRows(ym(cur)).filter(t=>expKind(t)===k).sort((a,b)=>ars(b)-ars(a));
   $('#cardDetTitle').textContent=KINDS.find(x=>x[0]===k)[1]+' · '+monthName(cur).split(' ')[0];
