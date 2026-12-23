@@ -1,6 +1,6 @@
 /* ---------- storage ---------- */
 // v6: los datos viven en fin_db_v5 (se sincronizan); la configuración del dispositivo en fin_cfg_v5 (nunca viaja).
-const APP_VERSION='6.10.0';
+const APP_VERSION='6.11.0';
 const KEY='fin_db_v5',KEY_V4='fin_db_v4',CFG_KEY='fin_cfg_v5';
 const DEF_CFG={syncUrl:'',syncToken:'',syncAuto:false,aiModel:'',aiEffort:'low',inboxDoneQueue:[],lastInboxPoll:0,priceBasis:'paid',theme:'light'};
 const CFG=(()=>{try{return Object.assign({},DEF_CFG,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'));}catch(e){return Object.assign({},DEF_CFG);}})();
@@ -11,8 +11,10 @@ const Store={_m:null,
   save(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){this._m=d;}}};
 // Clave normalizada para agrupar ítems/comercios/reglas: minúsculas, sin acentos ni símbolos.
 function normKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();}
-const DEF_CATS={expense:['Gastos Fijos','Gastos Variables','Gastos Discresionales','🎁 Regalos','otros'],income:['Salario','💵 Dinero extra','Por Devoluciones','Otro']};
-const DEF_SUBS={'Gastos Fijos':['Alquiler','Seguros','Servicios','Colegio','Suscripciones','Telecentro','Telefonia'],'Gastos Variables':['Supermercado','Nafta','Gimnasio','Gastos Meli','Comida trabajo','Salud','Ropa','Peaje'],'Gastos Discresionales':['Arreglos Casa','Delivery','Cerveza','Tecnologia','Juntada','varios'],'🎁 Regalos':['Cumples jardin','Papa','Dani'],'otros':[],'Salario':[],'💵 Dinero extra':['Modo CashBack'],'Por Devoluciones':[],'Otro':[]};
+// Categoría = QUÉ es el gasto. "Para quién" va en etiquetas y fijo/variable en DB.fixed.
+const DEF_CATS={expense:['Vivienda','Supermercado','Comida afuera','Auto','Colegio','Salud y cuidado','Suscripciones y teléfono','Gustos','Familia y regalos','Vacaciones','Financieros','Sin clasificar'],income:['Sueldo','Extras','Ayuda familiar','Reintegros']};
+const DEF_SUBS={'Vivienda':['Alquiler','Servicios','Municipal','Internet','Arreglos'],'Supermercado':[],'Comida afuera':['Delivery','Trabajo','Kiosco','Salidas'],'Auto':['Nafta','Peaje','Seguro','Patente','Mecánico'],'Colegio':['Cuota','Matrícula','Materiales','Eventos'],'Salud y cuidado':['Farmacia','Consultas','Psicología','Peluquería','Deporte'],'Suscripciones y teléfono':['Suscripciones','Telefonía'],'Gustos':['Cerveza','Cigarrillos','Tecnología','Ropa','Hobbies'],'Familia y regalos':['Regalos','Gastos Meli'],'Vacaciones':['Viaje','Alojamiento','Salidas'],'Financieros':['Intereses','Impuestos','Seguro de vida'],'Sin clasificar':[],'Sueldo':['Aguinaldo','Bono'],'Extras':['Changas','Cashback','Asignaciones','Rendimientos'],'Ayuda familiar':[],'Reintegros':[]};
+const DEF_FIXED={'Vivienda|Alquiler':1,'Vivienda|Servicios':1,'Vivienda|Municipal':1,'Vivienda|Internet':1,'Auto|Seguro':1,'Auto|Patente':1,'Colegio|Cuota':1,'Colegio|Matrícula':1,'Suscripciones y teléfono|Suscripciones':1,'Suscripciones y teléfono|Telefonía':1,'Financieros|Intereses':1,'Financieros|Seguro de vida':1};
 const DEF_ACCOUNTS=[
   {name:'Efectivo Casa',type:'Efectivo',currency:'ARS',initial:0,desc:''},
   {name:'Bco Credicoop',type:'Cuentas',currency:'ARS',initial:0,desc:''},
@@ -24,21 +26,21 @@ const DEF_ACCOUNTS=[
   {name:'Casa USD',type:'Ahorros',currency:'USD',initial:650,desc:'',includeInTotal:false}
 ];
 const DEMO_TX=[
-  {id:'d1',date:'2026-06-27',type:'income',account:'Bco Credicoop',category:'Salario',sub:'',amount:3498737,currency:'ARS',note:''},
-  {id:'d2',date:'2026-06-27',type:'expense',account:'MercadoPago',category:'Gastos Variables',sub:'Supermercado',amount:12362.5,currency:'ARS',note:''},
-  {id:'d3',date:'2026-06-26',type:'expense',account:'Credicoop cabal',category:'Gastos Variables',sub:'Nafta',amount:53804,currency:'ARS',note:''},
+  {id:'d1',date:'2026-06-27',type:'income',account:'Bco Credicoop',category:'Sueldo',sub:'',amount:3498737,currency:'ARS',note:''},
+  {id:'d2',date:'2026-06-27',type:'expense',account:'MercadoPago',category:'Supermercado',sub:'',amount:12362.5,currency:'ARS',note:''},
+  {id:'d3',date:'2026-06-26',type:'expense',account:'Credicoop cabal',category:'Auto',sub:'Nafta',amount:53804,currency:'ARS',note:''},
   {id:'d4',date:'2026-06-26',type:'transfer',from:'Bco Credicoop',to:'MercadoPago',amount:5000,currency:'ARS',note:''},
-  {id:'d5a',date:'2026-06-15',type:'expense',account:'Nacion MasterCard',category:'Gastos Discresionales',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-07',inst:[1,3]},
-  {id:'d5b',date:'2026-07-15',type:'expense',account:'Nacion MasterCard',category:'Gastos Discresionales',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-08',inst:[2,3]},
-  {id:'d5c',date:'2026-08-15',type:'expense',account:'Nacion MasterCard',category:'Gastos Discresionales',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-09',inst:[3,3]},
-  {id:'d9',date:'2026-06-23',type:'expense',account:'Santander visa',category:'Gastos Variables',sub:'Ropa',amount:32000,currency:'ARS',note:'Campera',purchaseDate:'2026-06-23',dueMonth:'2026-07'}
+  {id:'d5a',date:'2026-06-15',type:'expense',account:'Nacion MasterCard',category:'Gustos',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-07',inst:[1,3]},
+  {id:'d5b',date:'2026-07-15',type:'expense',account:'Nacion MasterCard',category:'Gustos',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-08',inst:[2,3]},
+  {id:'d5c',date:'2026-08-15',type:'expense',account:'Nacion MasterCard',category:'Gustos',sub:'Ropa',amount:11000,currency:'ARS',note:'Prenda',purchaseDate:'2026-06-15',dueMonth:'2026-09',inst:[3,3]},
+  {id:'d9',date:'2026-06-23',type:'expense',account:'Santander visa',category:'Gustos',sub:'Ropa',amount:32000,currency:'ARS',note:'Campera',purchaseDate:'2026-06-23',dueMonth:'2026-07'}
 ];
 const DEMO_REM=[
-  {id:'r1',type:'expense',name:'Gas',amount:59000,freq:'monthly',from:'2026-07',until:'',account:'',category:'Gastos Fijos'},
-  {id:'r2',type:'income',name:'Sueldo',amount:3100000,freq:'monthly',from:'2026-07',until:'',account:'Bco Credicoop',category:'Salario'},
-  {id:'r3',type:'expense',name:'Netflix',amount:14559,freq:'monthly',from:'2026-06',until:'',account:'Santander visa',category:'Gastos Fijos'}
+  {id:'r1',type:'expense',name:'Gas',amount:59000,freq:'monthly',from:'2026-07',until:'',account:'',category:'Vivienda',sub:'Servicios'},
+  {id:'r2',type:'income',name:'Sueldo',amount:3100000,freq:'monthly',from:'2026-07',until:'',account:'Bco Credicoop',category:'Sueldo'},
+  {id:'r3',type:'expense',name:'Netflix',amount:14559,freq:'monthly',from:'2026-06',until:'',account:'Santander visa',category:'Suscripciones y teléfono',sub:'Suscripciones'}
 ];
-function defaultDB(){return{tx:DEMO_TX.slice(),reminders:DEMO_REM.slice(),accounts:JSON.parse(JSON.stringify(DEF_ACCOUNTS)),currencies:['ARS','USD'],usdRate:1000,rateInfo:'',cats:JSON.parse(JSON.stringify(DEF_CATS)),subs:JSON.parse(JSON.stringify(DEF_SUBS))};}
+function defaultDB(){return{tx:DEMO_TX.slice(),reminders:DEMO_REM.slice(),accounts:JSON.parse(JSON.stringify(DEF_ACCOUNTS)),currencies:['ARS','USD'],usdRate:1000,rateInfo:'',cats:JSON.parse(JSON.stringify(DEF_CATS)),subs:JSON.parse(JSON.stringify(DEF_SUBS)),fixed:JSON.parse(JSON.stringify(DEF_FIXED))};}
 function typeForName(n){const l=n.toLowerCase();if(/usd|dólar|dolar/.test(l))return'Ahorros';if(/visa|master|cabal|tarjeta|credito|crédito/.test(l)&&!/débito|debito/.test(l))return'Tarjetas de crédito';if(/efectivo|billetera/.test(l))return'Efectivo';return'Cuentas';}
 // normalize(d, opts): acepta un blob v4 (v55), un export v55, un blob v5 o un array de movimientos.
 // opts.takeSync: si el blob trae syncUrl/syncAuto (v4) y el dispositivo no tiene config, la adopta.
@@ -50,7 +52,7 @@ function normalize(d,opts){opts=opts||{};
   if(d.syncUrl!==undefined||d.syncAuto!==undefined){
     if(opts.takeSync&&d.syncUrl&&!CFG.syncUrl){CFG.syncUrl=d.syncUrl;CFG.syncAuto=!!d.syncAuto;saveCfg();}
     delete d.syncUrl;delete d.syncAuto;}
-  d.updatedAt=d.updatedAt||0;d.paid=d.paid||{};d.schema=5;d.rules=Array.isArray(d.rules)?d.rules:[];d.loans=Array.isArray(d.loans)?d.loans:[];
+  d.updatedAt=d.updatedAt||0;d.paid=d.paid||{};d.schema=5;d.rules=Array.isArray(d.rules)?d.rules:[];d.loans=Array.isArray(d.loans)?d.loans:[];d.fixed=d.fixed||{};d.tagHints=Array.isArray(d.tagHints)?d.tagHints:[];d.epoch=d.epoch||0;
   d.cats=d.cats||JSON.parse(JSON.stringify(DEF_CATS));d.subs=d.subs||JSON.parse(JSON.stringify(DEF_SUBS));
   d.accounts=d.accounts||[];
   const known=new Set(d.accounts.map(a=>a.name));

@@ -1,8 +1,9 @@
 /* ---------- ESTADISTICAS ---------- */
 function renderStats(){
+  renderFixed();
   const m=ym(cur);
-  const inc=DB.tx.filter(t=>t.type==='income'&&!t.pending&&ymOf(t.date)===m&&isARS(t));
-  const exp=DB.tx.filter(t=>t.type==='expense'&&ymOf(t.date)===m&&isARS(t));
+  const inc=DB.tx.filter(t=>t.type==='income'&&!t.pending&&!t.opening&&ymOf(t.date)===m&&isARS(t));
+  const exp=DB.tx.filter(t=>t.type==='expense'&&!t.opening&&ymOf(t.date)===m&&isARS(t));
   $('#st-inc').textContent=money(inc.reduce((s,t)=>s+t.amount,0));
   $('#st-exp').textContent=money(exp.reduce((s,t)=>s+t.amount,0));
   const rows=statKind==='income'?inc:exp,by={};
@@ -15,9 +16,14 @@ function renderStats(){
   document.querySelectorAll('#legend .leg').forEach(el=>el.onclick=()=>openCategoryDetail(el.dataset.cat));
   renderFlow();renderTagStats();renderItemStats();
 }
+// Fijos vs variables del mes (marca por subcategoría)
+function renderFixed(){const el=$('#st-fixed');if(!el)return;const m=ym(cur);let f=0,v=0;
+  DB.tx.forEach(t=>{if(t.type!=='expense'||t.opening||ymOf(t.date)!==m)return;const a=toARS(t.amount,t.currency||'ARS')||0;if(isFixed(t))f+=a;else v+=a;});
+  const tot=f+v;if(!tot||!Object.keys(DB.fixed||{}).length){el.innerHTML='';return;}
+  const p=Math.round(f/tot*100);el.innerHTML='<div class="fixbox"><div class="fixrow"><span>Fijos <b>'+money(f)+'</b> <small>'+p+'%</small></span><span>Variables <b>'+money(v)+'</b> <small>'+(100-p)+'%</small></span></div><div class="fixbar"><i style="width:'+p+'%"></i></div></div>';}
 function renderTagStats(){
   const m=ym(cur);const byTag={};
-  DB.tx.forEach(t=>{if(t.type!=='expense'||!t.tags||ymOf(t.date)!==m)return;
+  DB.tx.forEach(t=>{if(t.type!=='expense'||t.opening||!t.tags||ymOf(t.date)!==m)return;
     t.tags.forEach(g=>{byTag[g]=(byTag[g]||0)+(toARS(t.amount,t.currency||'ARS')||0);});});
   DB.reminders.forEach(r=>{if(r.type!=='expense'||!r.tags||!remActiveIn(r,m)||DB.paid['rem:'+r.id+':'+m])return;
     r.tags.forEach(g=>{byTag[g]=(byTag[g]||0)+(toARS(remAmount(r,m),curOf(r.account))||0);});});
@@ -54,8 +60,8 @@ function renderFlow(){
   const labs=[],incA=[],expA=[];
   for(let i=5;i>=0;i--){const d=new Date(cur.getFullYear(),cur.getMonth()-i,1),mm=ym(d);
     labs.push(d.toLocaleDateString('es-AR',{month:'short'}).replace('.',''));
-    incA.push(DB.tx.filter(t=>t.type==='income'&&!t.pending&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));
-    expA.push(DB.tx.filter(t=>t.type==='expense'&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));}
+    incA.push(DB.tx.filter(t=>t.type==='income'&&!t.pending&&!t.opening&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));
+    expA.push(DB.tx.filter(t=>t.type==='expense'&&!t.opening&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));}
   const max=Math.max(1,...incA,...expA);
   const W=340,H=140,padX=10,padT=14,padB=20,n=6,gap=(W-2*padX)/n,bw=gap*0.30,plot=H-padT-padB;
   let svg='';

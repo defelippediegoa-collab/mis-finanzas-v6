@@ -10,7 +10,7 @@ function renderPanel(){
   const isHid=n=>{const a=acct(n);return a&&a.includeInTotal===false;};
   const isOper=n=>{const a=acct(n);return a&&a.includeInTotal!==false&&a.type!=='Tarjetas de crédito'&&a.type!=='Préstamo';};
   let I=0,C=0,compras=0,pagos=0,deAh=0,aAh=0;
-  DB.tx.forEach(t=>{if(ymOf(t.date)!==m)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
+  DB.tx.forEach(t=>{if(t.opening||ymOf(t.date)!==m)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
     if(t.type==='income'&&!t.pending&&!isCard(t.account)){I+=ars;if(isHid(t.account))aAh+=ars;}
     else if(t.type==='expense'){C+=ars;if(isCard(t.account))compras+=ars;else if(isHid(t.account))deAh+=ars;}
     else if(t.type==='transfer'){const amtTo=t.amountTo!=null?t.amountTo:t.amount;const vTo=toARS(amtTo,curOf(t.to))||0;
@@ -110,7 +110,7 @@ function openPanelDetail(kind){
   const m=ym(cur);
   const isHidN=n=>{const a=acct(n);return a&&a.includeInTotal===false;};
   const isOperN=n=>{const a=acct(n);return a&&a.includeInTotal!==false&&a.type!=='Tarjetas de crédito';};
-  const mtx=DB.tx.filter(t=>ymOf(t.date)===m);
+  const mtx=DB.tx.filter(t=>!t.opening&&ymOf(t.date)===m);
   const trow=(t,cls,extra)=>'<div class="debtrow"><div class="dinfo"><div class="dn">'+esc(stripInst(t.note)||t.sub||t.category||(t.type==='transfer'?'transferencia':'—'))+(t.inst?' ('+t.inst[0]+'/'+t.inst[1]+')':'')+'</div><div class="ds">'+t.date+' · '+esc(t.type==='transfer'?(t.from+' → '+t.to):(t.account||''))+(t.category&&t.type!=='transfer'?' · '+esc(t.category):'')+(extra||'')+'</div></div><div class="damt '+cls+'">'+money(t.amount,t.currency||'ARS')+'</div></div>';
   let title='',h='',tot=0;
   const listOut=(rows,cls)=>{let s='<div class="debtlist">';rows.slice(0,50).forEach(t=>{s+=trow(t,cls);tot+=(toARS(t.amount,t.currency||'ARS')||0);});s+='</div>';if(rows.length>50)s+='<div class="ds" style="padding:8px 16px;color:var(--muted2)">…y '+(rows.length-50)+' más</div>';return s;};
@@ -180,7 +180,7 @@ function openCajaConcil(){
   const isHidN=n=>{const a=acct(n);return a&&a.includeInTotal===false;};
   const isOperN=n=>{const a=acct(n);return a&&a.includeInTotal!==false&&a.type!=='Tarjetas de crédito'&&a.type!=='Préstamo';};
   let I=0,cash=0,pagos=0,deAh=0,aAh=0,gOc=0,iOc=0;const gOcRows=[],iOcRows=[],fxN=[];const LF=loanFlowsARS(m);
-  DB.tx.forEach(t=>{if(ymOf(t.date)!==m)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
+  DB.tx.forEach(t=>{if(t.opening||ymOf(t.date)!==m)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
     if(t.type==='income'&&!t.pending&&!isCard(t.account)){I+=ars;if(isHidN(t.account)){iOc+=ars;iOcRows.push(t);aAh+=ars;}}
     else if(t.type==='expense'&&!isCard(t.account)){cash+=ars;if(isHidN(t.account)){gOc+=ars;gOcRows.push(t);deAh+=ars;}}
     else if(t.type==='transfer'){const amtTo=t.amountTo!=null?t.amountTo:t.amount;const vTo=toARS(amtTo,curOf(t.to))||0;

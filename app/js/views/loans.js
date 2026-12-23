@@ -4,15 +4,17 @@
 function loanById(id){return (DB.loans||[]).find(l=>l.id===id)||null;}
 function loanAccounts(){return DB.accounts.filter(a=>a.type==='Préstamo'&&a.includeInTotal!==false);}
 function isLoanAcct(n){const a=acct(n);return !!a&&a.type==='Préstamo';}
-function interestCategory(){if(DB.cats.expense.includes('Gastos Fijos')){DB.subs['Gastos Fijos']=DB.subs['Gastos Fijos']||[];if(!DB.subs['Gastos Fijos'].includes('Intereses'))DB.subs['Gastos Fijos'].push('Intereses');return{category:'Gastos Fijos',sub:'Intereses'};}
+function interestCategory(){if(DB.cats.expense.includes('Financieros')){DB.subs['Financieros']=DB.subs['Financieros']||[];if(!DB.subs['Financieros'].includes('Intereses'))DB.subs['Financieros'].push('Intereses');return{category:'Financieros',sub:'Intereses'};}
+  if(DB.cats.expense.includes('Gastos Fijos')){DB.subs['Gastos Fijos']=DB.subs['Gastos Fijos']||[];if(!DB.subs['Gastos Fijos'].includes('Intereses'))DB.subs['Gastos Fijos'].push('Intereses');return{category:'Gastos Fijos',sub:'Intereses'};}
   if(!DB.cats.expense.includes('Préstamos'))DB.cats.expense.push('Préstamos');DB.subs['Préstamos']=DB.subs['Préstamos']||[];if(!DB.subs['Préstamos'].includes('Intereses'))DB.subs['Préstamos'].push('Intereses');return{category:'Préstamos',sub:'Intereses'};}
 // Cronograma: [{k, month, cuota, interest, capital}]
 function loanSchedule(l){const out=[];const n=l.n||1;const cuota=Math.round(l.totalToRepay/n*100)/100,intr=Math.round((l.interestTotal||0)/n*100)/100;
   for(let k=0;k<n;k++){const last=k===n-1;const c=last?Math.round((l.totalToRepay-cuota*(n-1))*100)/100:cuota;const i=last?Math.round(((l.interestTotal||0)-intr*(n-1))*100)/100:intr;out.push({k,month:shiftMonthStr(l.firstMonth+'-01',k).slice(0,7),cuota:c,interest:i,capital:Math.round((c-i)*100)/100});}
   return out;}
-function loanPaidCuotas(l){const ks=new Set();DB.tx.forEach(t=>{if(t.loanId===l.id&&t.loanCuota!=null&&t.type==='transfer')ks.add(t.loanCuota);});return ks;}
+// paidBefore / interestBefore: lo pagado antes de un reinicio (los movimientos quedaron en el archivo)
+function loanPaidCuotas(l){const ks=new Set(l.paidBefore||[]);DB.tx.forEach(t=>{if(t.loanId===l.id&&t.loanCuota!=null&&t.type==='transfer')ks.add(t.loanCuota);});return ks;}
 function loanStatus(l){const a=acct(l.account);const bal=a?(a.initial||0)+effects(l.account):0;const paid=loanPaidCuotas(l);const sch=loanSchedule(l);
-  const interestPaid=DB.tx.filter(t=>t.loanId===l.id&&t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const interestPaid=DB.tx.filter(t=>t.loanId===l.id&&t.type==='expense').reduce((s,t)=>s+t.amount,l.interestBefore||0);
   const next=sch.find(s=>!paid.has(s.k))||null;
   const remaining=Math.max(0,-bal);const done=paid.size>=sch.length||!!l.settled||remaining<0.01;
   return{remaining,paid:paid.size,n:sch.length,next:done?null:next,interestPaid,sch,paidSet:paid,done};}
@@ -41,7 +43,7 @@ $('#saveLoan').onclick=()=>{
   const id='ln'+Date.now();
   const tx={id:'u'+Date.now(),date,type:'transfer',from:accName,to:inAccount,amount:received,currency,note:'Préstamo '+name+' (recibido)',loanId:id,source:'app',createdAt:Date.now()};DB.tx.push(tx);
   const sch=loanSchedule({totalToRepay:total,n,interestTotal:total-received,firstMonth});
-  const rem={id:'r'+Date.now(),kind:'loan',loanId:id,type:'expense',name:'Cuota préstamo '+name,amount:sch[0].cuota,freq:n>1?'monthly':'once',from:firstMonth,until:n>1?sch[n-1].month:'',account:payFrom,category:'Préstamos',sub:'',changes:[]};DB.reminders.push(rem);
+  const rem={id:'r'+Date.now(),kind:'loan',loanId:id,type:'expense',name:'Cuota préstamo '+name,amount:sch[0].cuota,freq:n>1?'monthly':'once',from:firstMonth,until:n>1?sch[n-1].month:'',account:payFrom,category:interestCategory().category,sub:'',changes:[]};DB.reminders.push(rem);
   DB.loans=DB.loans||[];DB.loans.push({id,name,lender:$('#l-lender').value.trim(),account:accName,received,currency,inAccount,date,totalToRepay:total,n,cuota:sch[0].cuota,interestTotal:Math.round((total-received)*100)/100,firstMonth,payFrom,reminderId:rem.id,txId:tx.id,createdAt:Date.now()});
   persist();$('#loanScrim').classList.remove('on');render();toast('Préstamo creado · '+money(received,currency)+' en '+inAccount);
 };

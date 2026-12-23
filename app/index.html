@@ -39,6 +39,8 @@
     <button id="expBtn">Exportar copia (.json)</button>
     <button id="csvBtn">Exportar a planilla (.csv)</button>
     <div class="div"></div>
+    <button id="freshBtn">🌱 Empezar de nuevo</button>
+    <button id="unfreshBtn" class="hidden">↩ Volver a los datos anteriores</button>
     <button id="demoBtn">Cargar ejemplo de prueba</button>
     <button id="themeBtn">🌙 Tema oscuro</button>
     <button id="wipeBtn" style="color:var(--expense)">Borrar todo</button>
@@ -72,6 +74,7 @@
       <div class="t" id="tab-exp">Gastos<span class="am neg" id="st-exp">0.00</span></div>
     </div>
     <div id="st-flow"></div>
+    <div id="st-fixed"></div>
     <div class="chartwrap" id="chart"></div>
     <div class="legend" id="legend"></div>
     <div id="st-tags"></div>
@@ -136,7 +139,7 @@
   <div class="fld" id="f-cat-wrap"><label>Categoría</label><select id="f-category"></select></div>
   <div class="fld" id="f-sub-wrap"><label>Subcategoría</label><select id="f-sub"></select></div>
   <div class="fld hidden" id="f-note-wrap"><label>Nota</label><input id="f-note" list="note-suggestions" autocomplete="off" placeholder="Empezá a escribir; te sugiere notas ya usadas"><datalist id="note-suggestions"></datalist></div>
-  <div class="fld hidden" id="f-tags-wrap"><label>Etiquetas (opcional, separadas por coma)</label><input id="f-tags" list="tag-suggestions" autocomplete="off" placeholder="auto, vacaciones…"><datalist id="tag-suggestions"></datalist></div>
+  <div class="fld hidden" id="f-tags-wrap"><label>Etiquetas (opcional, separadas por coma)</label><input id="f-tags" list="tag-suggestions" autocomplete="off" placeholder="auto, vacaciones…"><datalist id="tag-suggestions"></datalist><div id="f-tagchips" class="tgcs"></div></div>
   <div class="fld hidden" id="f-items-wrap"><button class="editbtn" id="f-items-btn" style="margin:0;width:100%"></button></div>
   <div class="fld hidden" id="f-pend-wrap"><div class="ratebox" style="margin:0"><div class="rl" id="f-pend-txt"></div></div><button class="editbtn" id="f-pend-ok" style="margin:8px 0 0;width:100%;background:var(--income);border-color:var(--income);color:var(--on-accent);font-weight:600">✅ Confirmar que lo recibí</button></div>
   <div class="fld hidden" id="f-ref-wrap"><label class="refhead"><input type="checkbox" id="f-ref-on"> ↩ Tiene reintegro (te devuelven parte en otra cuenta)</label>
@@ -362,6 +365,14 @@
   <div id="subList" style="padding-bottom:24px"></div>
 </div></div>
 
+<!-- FRESH START -->
+<div class="scrim" id="freshScrim"><div class="sheet">
+  <h3><span>🌱 Empezar de nuevo</span><button class="x" id="closeFresh">×</button></h3>
+  <div class="hint" style="padding:12px 18px 0;color:var(--muted)">Tus movimientos y categorías de ahora se archivan y arrancás limpio hoy, con las categorías nuevas. Lo que todavía debés pasa a la base nueva. Podés volver atrás desde el menú.</div>
+  <div id="freshBody"></div>
+  <div class="frfoot"><button class="save" id="freshGo" style="margin:0;width:100%">Empezar de nuevo hoy</button></div>
+</div></div>
+
 <!-- SYNC SHEET -->
 <div class="scrim" id="syncScrim"><div class="sheet">
   <h3><span>Sincronizar con Google Sheets</span><button class="x" id="closeSync">×</button></h3>
@@ -421,6 +432,7 @@
 <script src="js/views/items.js"></script>
 <script src="js/views/products.js"></script>
 <script src="js/views/loans.js"></script>
+<script src="js/views/fresh.js"></script>
 <script src="js/views/inbox.js"></script>
 <script src="js/share.js"></script>
 <script src="js/views/bulk.js"></script>

@@ -11,7 +11,8 @@ function openSheet(id,preset){
   const nx=ym(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,1));$('#f-due').value=nx;$('#f-subfrom').value=nx;$('#f-paymonth').value=nx;$('#f-inst').value='3';
   $('#f-note').value=t&&t.note?t.note:(preset&&preset.note?preset.note:'');
   $('#f-tags').value=t&&t.tags?t.tags.join(', '):(preset&&preset.tags?preset.tags.join(', '):'');
-  $('#tag-suggestions').innerHTML=[...new Set(DB.tx.flatMap(x=>x.tags||[]))].sort().map(g=>'<option value="'+esc(g)+'">').join('');
+  renderTagChips();
+  $('#tag-suggestions').innerHTML=[...new Set([...(DB.tagHints||[]),...DB.tx.flatMap(x=>x.tags||[])])].sort().map(g=>'<option value="'+esc(g)+'">').join('');
   refreshNoteSuggestions();
   {const w=$('#f-items-wrap');const has=t&&Array.isArray(t.items)&&t.items.length;w.classList.toggle('hidden',!t||t.type!=='expense');
     if(t&&t.type==='expense'){const tk=t.ticketId?DB.tx.filter(x=>x.ticketId===t.ticketId).reduce((s,x)=>s+((x.items||[]).filter(i=>!i.discount).length),0):0;$('#f-items-btn').textContent=has?('🧾 '+t.items.filter(i=>!i.discount).length+' ítems · ver / editar'):(tk?('🧾 Ticket de '+tk+' ítems'+(t.ticketPart?' (parte '+t.ticketPart[0]+'/'+t.ticketPart[1]+')':'')+' · ver / editar'):'🧾 Agregar detalle de ítems');$('#f-items-btn').onclick=()=>{$('#scrim').classList.remove('on');openTicket({editId:t.id});};}}
@@ -45,6 +46,12 @@ function applyRefund(t,refOf,amtTotal){const on=$('#f-ref-on').checked;const lin
   const v=refundVals(amtTotal);if(!(v.amount>0))return;t.refund=v;
   if(linked){if(linked.pending){linked.amount=v.amount;linked.account=v.account;linked.currency=curOf(v.account);linked.date=v.due;linked.updatedAt=Date.now();}}
   else createRefundIncome(refOf,{amount:v.amount,account:v.account,due:v.due,note:'Reintegro '+(v.pct?v.pct+'% ':'')+(t.merchant||stripInst(t.note)||t.category||'')});}
+// Etiquetas frecuentes como chips: un toque agrega o quita
+function tagList(){return $('#f-tags').value.split(',').map(s=>s.trim().toLowerCase().replace(/^#/,'')).filter(Boolean);}
+function renderTagChips(){const n={};DB.tx.forEach(t=>(t.tags||[]).forEach(g=>{n[g]=(n[g]||0)+1;}));const all=[...new Set([...(DB.tagHints||[]),...Object.keys(n).sort((a,b)=>n[b]-n[a])])].slice(0,10);const on=new Set(tagList());
+  $('#f-tagchips').innerHTML=all.map(g=>'<button type="button" class="tgc'+(on.has(g)?' on':'')+'" data-g="'+esc(g)+'">#'+esc(g)+'</button>').join('');
+  $('#f-tagchips').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const l=tagList(),g=b.dataset.g;$('#f-tags').value=(l.includes(g)?l.filter(x=>x!==g):[...l,g]).join(', ');renderTagChips();});}
+$('#f-tags').oninput=()=>renderTagChips();
 function refreshType(){const tr=fType==='transfer';$('#f-to-wrap').classList.toggle('hidden',!tr);$('#f-cat-wrap').classList.toggle('hidden',tr);$('#f-sub-wrap').classList.toggle('hidden',tr);$('#f-note-wrap').classList.remove('hidden');$('#f-tags-wrap').classList.remove('hidden');$('#f-acc-lbl').textContent=tr?'Desde':'Cuenta';if(!tr){fillCats($('#f-category'),fType==='income'?'income':'expense');refreshSub();}refreshPayUI();refreshFx();}
 function refreshPayUI(){const card=fType==='expense'&&isCard($('#f-account').value);$('#payModeWrap').classList.toggle('hidden',!card);if(!card){fPay='once';$('#onceExtra').classList.add('hidden');$('#instExtra').classList.add('hidden');$('#subExtra').classList.add('hidden');return;}$('#onceExtra').classList.toggle('hidden',fPay!=='once');$('#instExtra').classList.toggle('hidden',fPay!=='inst');$('#subExtra').classList.toggle('hidden',fPay!=='sub');}
 function refreshSub(s0){const cat=$('#f-category').value;fillSubs($('#f-sub'),cat,s0);}

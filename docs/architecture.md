@@ -40,3 +40,11 @@ Cuentas y categorías se referencian por **nombre** (herencia de la v55). Renomb
 - `APP_VERSION` en `app/js/store.js` (se muestra en el menú).
 - `VERSION` en `app/sw.js`: al cambiar, el SW nuevo se instala en espera y la app muestra "Hay una versión nueva · Tocá para actualizar".
 - `VERSION` en `backend/apps-script/Code.gs` (`gas-6.x`): la app verifica `^gas-6` antes de escribir por primera vez.
+
+## Categorías y reinicio (6.11)
+
+- **Categoría = qué es el gasto.** "Para quién" va en etiquetas (`DB.tagHints` son las sugeridas) y fijo/variable es una marca por subcategoría en `DB.fixed['categoría|sub']`.
+- **Empezar de nuevo** (`views/fresh.js`): archiva la base completa en `localStorage['fin_archive']` y la descarga; arranca con `DEF_CATS`/`DEF_SUBS` y arrastra cuentas con el saldo que confirma el usuario, tarjetas, cuotas futuras, préstamos y recordatorios vigentes. "Volver a los datos anteriores" intercambia ambas bases.
+- **`t.opening`**: consumo de tarjeta anterior al reinicio. Suma en deuda y vencimientos, nunca en gastos del mes.
+- **`DB.epoch`**: instante del último reinicio. En el sync gana el epoch mayor y dos epochs distintos nunca se fusionan, para que la nube no reviva movimientos viejos.
+- **`loan.paidBefore` / `interestBefore`**: lo pagado de un préstamo antes del reinicio.

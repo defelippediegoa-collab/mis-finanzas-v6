@@ -39,12 +39,12 @@ function payCard(name){const s=cardSaldos(name);const amt=s.aPagar||totalOwed(na
   openSheet(null,{type:'transfer',to:name,from:from?from.name:'',amount:amt,note:'liquidación'});}
 /* ---------- DETAIL: category ---------- */
 function openCategoryDetail(cat){
-  const m=ym(cur);const rows=DB.tx.filter(t=>t.type===statKind&&t.category===cat&&ymOf(t.date)===m&&isARS(t));
+  const m=ym(cur);const rows=DB.tx.filter(t=>!t.opening&&t.type===statKind&&t.category===cat&&ymOf(t.date)===m&&isARS(t));
   const total=rows.reduce((s,t)=>s+t.amount,0);
   const by={};rows.forEach(t=>{const k=t.sub||'(sin subcategoría)';by[k]=(by[k]||0)+t.amount;});
   const arr=Object.entries(by).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
   // trend last 6 months
-  const vals=[],labs=[];for(let i=5;i>=0;i--){const d=new Date(cur.getFullYear(),cur.getMonth()-i,1);const mm=ym(d);labs.push(d.toLocaleDateString('es-AR',{month:'short'}).replace('.',''));vals.push(DB.tx.filter(t=>t.type===statKind&&t.category===cat&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));}
+  const vals=[],labs=[];for(let i=5;i>=0;i--){const d=new Date(cur.getFullYear(),cur.getMonth()-i,1);const mm=ym(d);labs.push(d.toLocaleDateString('es-AR',{month:'short'}).replace('.',''));vals.push(DB.tx.filter(t=>!t.opening&&t.type===statKind&&t.category===cat&&ymOf(t.date)===mm&&isARS(t)).reduce((s,t)=>s+t.amount,0));}
   let h='<div class="dhero"><div class="dl">'+cat+' · '+monthName(cur)+'</div><div class="dv">'+money(total)+'</div></div>';
   h+=arr.map(a=>'<div class="subrow"><div class="sp">'+(total?(a.v/total*100).toFixed(0)+'%':'-')+'</div><div class="snm">'+a.k+'</div><div class="svv">'+money(a.v)+'</div></div>').join('');
   h+='<div style="padding:14px 16px 4px">'+lineSVG(vals)+'</div><div style="display:flex;justify-content:space-between;padding:0 24px 10px;color:var(--muted);font-size:11px">'+labs.map(l=>'<span>'+l+'</span>').join('')+'</div>';

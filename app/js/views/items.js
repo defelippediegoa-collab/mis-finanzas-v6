@@ -1,6 +1,6 @@
 /* ---------- ÍTEMS: cuánto gasto por producto (desde tickets) ---------- */
 let itemsShowAll=false;let itemsMode=localStorage.getItem('fin_items_mode')||'product';
-function itemRowsAll(){const out=[];DB.tx.forEach(t=>{if(t.type!=='expense'||!Array.isArray(t.items))return;t.items.forEach(i=>{if(i.discount||!(i.amount>0))return;const p=i.productId?productById(i.productId):null;const kk=p&&p.kind?kindKey(p):'';const raw=i.key||normKey(i.desc);out.push({t,i,key:p?('p:'+p.id):raw,desc:p?p.name:i.desc,tkey:kk?('t:'+kk):(p?'t:(sin tipo)':raw),tdesc:kk?p.kind:(p?'(sin tipo)':i.desc),vkey:kk?('v:'+kk+'|'+varKey(p)):(p?'t:(sin tipo)':raw),vdesc:kk?(p.kind+' › '+(p.variety||'(sin variedad)')):(p?'(sin tipo)':i.desc),ars:toARS(i.amount,t.currency||'ARS')||0});});});return out;}
+function itemRowsAll(){const out=[];DB.tx.forEach(t=>{if(t.type!=='expense'||t.opening||!Array.isArray(t.items))return;t.items.forEach(i=>{if(i.discount||!(i.amount>0))return;const p=i.productId?productById(i.productId):null;const kk=p&&p.kind?kindKey(p):'';const raw=i.key||normKey(i.desc);out.push({t,i,key:p?('p:'+p.id):raw,desc:p?p.name:i.desc,tkey:kk?('t:'+kk):(p?'t:(sin tipo)':raw),tdesc:kk?p.kind:(p?'(sin tipo)':i.desc),vkey:kk?('v:'+kk+'|'+varKey(p)):(p?'t:(sin tipo)':raw),vdesc:kk?(p.kind+' › '+(p.variety||'(sin variedad)')):(p?'(sin tipo)':i.desc),ars:toARS(i.amount,t.currency||'ARS')||0});});});return out;}
 function renderItemStats(){
   const m=ym(cur);const by={};
   const byKind=itemsMode==='kind',byVar=itemsMode==='variety';

@@ -102,9 +102,9 @@ function normalizedPrice(p,price){if(!(price>0))return null;const T=pTokens((p.s
   if(p.unit==='kg')return{v:price,u:'kg'};if(p.unit==='l')return{v:price,u:'l'};if(pack>1)return{v:price/pack,u:'u'};return null;}
 // Gasto (ARS) por mes de un tipo: {month:total}
 function varKey(p){return normKey(p.variety||'');}
-function kindSpendByMonth(key,variety){const by={};forEachItem((i,t)=>{if(i.discount||!(i.amount>0)||!i.productId)return;const p=productById(i.productId);if(!p||kindKey(p)!==key)return;if(variety!=null&&varKey(p)!==variety)return;const m=ymOf(t.date);by[m]=(by[m]||0)+(toARS(i.amount,t.currency||'ARS')||0);});return by;}
+function kindSpendByMonth(key,variety){const by={};forEachItem((i,t)=>{if(t.opening||i.discount||!(i.amount>0)||!i.productId)return;const p=productById(i.productId);if(!p||kindKey(p)!==key)return;if(variety!=null&&varKey(p)!==variety)return;const m=ymOf(t.date);by[m]=(by[m]||0)+(toARS(i.amount,t.currency||'ARS')||0);});return by;}
 // Gasto de un mes por variedad dentro de un rubro: [{variety, label, v, n}]
-function kindSpendByVariety(key,m){const by=new Map();forEachItem((i,t)=>{if(i.discount||!(i.amount>0)||!i.productId||ymOf(t.date)!==m)return;const p=productById(i.productId);if(!p||kindKey(p)!==key)return;const vk=varKey(p);let o=by.get(vk);if(!o){o={variety:vk,label:p.variety||'(sin variedad)',v:0,n:0};by.set(vk,o);}o.v+=toARS(i.amount,t.currency||'ARS')||0;o.n++;});return [...by.values()].sort((a,b)=>b.v-a.v);}
+function kindSpendByVariety(key,m){const by=new Map();forEachItem((i,t)=>{if(t.opening||i.discount||!(i.amount>0)||!i.productId||ymOf(t.date)!==m)return;const p=productById(i.productId);if(!p||kindKey(p)!==key)return;const vk=varKey(p);let o=by.get(vk);if(!o){o={variety:vk,label:p.variety||'(sin variedad)',v:0,n:0};by.set(vk,o);}o.v+=toARS(i.amount,t.currency||'ARS')||0;o.n++;});return [...by.values()].sort((a,b)=>b.v-a.v);}
 // Rubro y variedad sugeridos para una descripción nueva, a partir de los productos parecidos que ya existen
 function suggestTaxonomy(desc){const r=rankProducts(desc,5);if(r.length&&r[0].score>=0.45)return{kind:r[0].p.kind||'',variety:r[0].p.variety||''};
   const Q=pTokens(desc);let best=null;activeProducts().forEach(p=>{if(!p.variety)return;const s=coverage(pTokens(p.variety),Q);if(s>=0.8&&(!best||s>best.s))best={kind:p.kind,variety:p.variety,s};});

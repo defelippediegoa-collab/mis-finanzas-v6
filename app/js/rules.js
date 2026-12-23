@@ -16,10 +16,11 @@ function upsertRule(kind,match,category,sub,source){
   return r;
 }
 function deleteRule(id){DB.rules=(DB.rules||[]).filter(r=>r.id!==id);}
-// Categoría por defecto para un ticket: regla → "Gastos Variables › Supermercado" si existe → primera categoría de gasto
+// Categoría por defecto para un ticket: regla → "Supermercado" (o el equivalente del esquema viejo) → primera categoría de gasto
 function defaultCatForTicket(merchant,note){
   const r=ruleFor(merchant,note);if(r){r.hits=(r.hits||0)+1;return{category:r.category,sub:r.sub||''};}
   const cats=DB.cats.expense||[];
+  if(cats.includes('Supermercado'))return{category:'Supermercado',sub:''};
   if(cats.includes('Gastos Variables')&&(DB.subs['Gastos Variables']||[]).includes('Supermercado'))return{category:'Gastos Variables',sub:'Supermercado'};
   return{category:cats[0]||'otros',sub:''};
 }

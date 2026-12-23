@@ -39,7 +39,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   const finMesPasado=new Date(TODAY.getFullYear(),TODAY.getMonth(),0);
   const dPrev=debtAtARS(localDate(finMesPasado));
   const delta=dNow-dPrev;
-  const compras=DB.tx.filter(t=>t.type==='expense'&&isCard(t.account)&&ymOf(pdOf(t))===MESACTUAL).reduce((s,t)=>s+(toARS(t.amount,t.currency||'ARS')||0),0);
+  const compras=DB.tx.filter(t=>t.type==='expense'&&!t.opening&&isCard(t.account)&&ymOf(pdOf(t))===MESACTUAL).reduce((s,t)=>s+(toARS(t.amount,t.currency||'ARS')||0),0);
   const pagosM=DB.tx.filter(t=>((t.type==='transfer'&&isCard(t.to)&&!isCard(t.from))||(t.type==='income'&&isCard(t.account)))&&ymOf(t.date)===MESACTUAL)
     .reduce((s,t)=>s+(toARS(t.type==='transfer'?(t.amountTo!=null?t.amountTo:t.amount):t.amount,curOf(t.type==='transfer'?t.to:t.account))||0),0);
   const dSeries=[];

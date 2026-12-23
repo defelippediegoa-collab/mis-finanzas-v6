@@ -256,6 +256,7 @@ async function handleTicket(env, to, st, meta, media) {
   const m = norm(d.merchant);
   const rule = (meta.rules || []).filter((x) => x.kind === 'merchant' && m && m.includes(x.match)).sort((a, b) => b.match.length - a.match.length)[0];
   if (rule) { d.category = rule.category; d.sub = rule.sub || ''; }
+  else if ((meta.cats.expense || []).includes('Supermercado')) { d.category = 'Supermercado'; d.sub = ''; }
   else if ((meta.cats.expense || []).includes('Gastos Variables') && (meta.subs['Gastos Variables'] || []).includes('Supermercado')) { d.category = 'Gastos Variables'; d.sub = 'Supermercado'; }
   st.draft = d;
   await sendText(env, to, T.ticketSummary({ ...r, items, totalTxt: fmtMoney(total, d.currency) }));
