@@ -28,9 +28,16 @@ function renderFixed(){const el=$('#st-fixed');if(!el)return;const by={};let tot
     (by.discrecional>0?'<div class="fixrow fixtot"><span>Lo necesario <small>(fijos + variables)</small></span><b>'+money((by.fijo||0)+(by.variable||0))+'</b></div>':'')+
     (extra>0?'<div class="fixrow'+(by.discrecional>0?'':' fixtot')+'"><span>Mes normal <small>(sin ocasionales ni excepcionales)</small></span><b>'+money(tot-extra)+'</b></div>':'')+'</div>';
   el.querySelectorAll('.fixrow[data-k]').forEach(r=>{if(by[r.dataset.k])r.onclick=()=>openExpKindDetail(r.dataset.k);});}
-function openExpKindDetail(k){const ars=t=>toARS(t.amount,t.currency||'ARS')||0,rows=kindRows(ym(cur)).filter(t=>expKind(t)===k).sort((a,b)=>ars(b)-ars(a));
+// Detalle de un tipo: categoría → subcategoría → movimientos, se va abriendo al tocar
+function openExpKindDetail(k){const ars=t=>toARS(t.amount,t.currency||'ARS')||0,sum=l=>l.reduce((s,t)=>s+ars(t),0);
+  const rows=kindRows(ym(cur)).filter(t=>expKind(t)===k),tot=sum(rows);
+  const group=(l,key)=>{const m=new Map();l.forEach(t=>{const g=key(t);if(!m.has(g))m.set(g,[]);m.get(g).push(t);});return[...m].map(([n,l])=>({n,l,v:sum(l)})).sort((a,b)=>b.v-a.v);};
+  const txs=l=>l.slice().sort((a,b)=>ars(b)-ars(a)).map(t=>'<div class="debtrow" data-id="'+esc(t.id)+'" style="cursor:pointer"><div class="dinfo"><div class="dn">'+esc(stripInst(t.note)||t.merchant||t.sub||t.category||'—')+(t.inst?' ('+t.inst[0]+'/'+t.inst[1]+')':'')+'</div><div class="ds">'+t.date.split('-').reverse().join('/')+' · '+esc(t.account||'')+'</div></div><div class="damt neg">'+money(t.amount,t.currency||'ARS')+'</div></div>').join('');
+  const branch=(g,cls,of,inner)=>'<details class="pjbranch '+cls+'"><summary><span class="rl">'+esc(g.n)+' <small>('+g.l.length+')</small></span><span class="subamts"><small>'+Math.round(g.v/of*100)+'%</small><b class="neg">'+money(g.v)+'</b></span></summary>'+inner+'</details>';
+  const h=group(rows,t=>t.category||'Sin categoría').map(c=>{const subs=group(c.l,t=>t.sub||'');
+    return branch(c,'subdet',tot,subs.length===1&&!subs[0].n?txs(c.l):subs.map(s=>branch({...s,n:s.n||'Sin subcategoría'},'subdet kindsub',c.v,txs(s.l))).join(''));}).join('');
   $('#cardDetTitle').textContent=KINDS.find(x=>x[0]===k)[1]+' · '+monthName(cur).split(' ')[0];
-  $('#cardDetBody').innerHTML='<div class="debtlist">'+rows.map(t=>'<div class="debtrow" data-id="'+esc(t.id)+'" style="cursor:pointer"><div class="dinfo"><div class="dn">'+esc(stripInst(t.note)||t.merchant||t.sub||t.category||'—')+(t.inst?' ('+t.inst[0]+'/'+t.inst[1]+')':'')+'</div><div class="ds">'+t.date+' · '+esc(t.category||'')+(t.sub?' › '+esc(t.sub):'')+'</div></div><div class="damt neg">'+money(t.amount,t.currency||'ARS')+'</div></div>').join('')+'</div><div class="debttot"><span>Total</span><span class="neg">'+money(rows.reduce((s,t)=>s+ars(t),0))+'</span></div>';
+  $('#cardDetBody').innerHTML='<div class="debtlist">'+h+'</div><div class="debttot"><span>Total</span><span class="neg">'+money(tot)+'</span></div>';
   $('#cardDetBody').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>{$('#cardDetScrim').classList.remove('on');openSheet(el.dataset.id);});$('#cardDetScrim').classList.add('on');}
 function renderTagStats(){
   const m=ym(cur);const byTag={};
