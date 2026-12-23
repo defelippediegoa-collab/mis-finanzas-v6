@@ -1,4 +1,24 @@
-# Bot de WhatsApp (Cloudflare Worker)
+# Conector de Claude y bot de WhatsApp (Cloudflare Worker)
+
+Un solo Worker con dos entradas: `/mcp` (Claude) y `/webhook` (WhatsApp). Ninguna escribe en tus datos: todo pasa por la **Inbox** del Apps Script y lo aplica la app.
+
+## Conector de Claude
+
+Requiere Node 22.19 o más nuevo y una cuenta gratuita de Cloudflare. Desde esta carpeta:
+
+```bash
+npm run setup
+```
+
+Inicia sesión en Cloudflare, pide la URL y el token del Apps Script, publica, guarda los secretos y prueba la conexión. Al final muestra la dirección del conector y deja la clave en el portapapeles. En Claude: Conectores, Agregar conector personalizado, pegar la dirección, inicio de sesión "API key", enviar como "Authorization: Bearer", y pegar la clave.
+
+`npm run clave` genera otra clave y anula la anterior.
+
+Herramientas: `resumen`, `buscar_movimientos`, `informe`, `ver_pendientes` (solo leen), `agregar_movimientos` (entra solo al abrir la app), `proponer_cambios` (se aprueba en la app, con deshacer) y `cancelar_pendiente`.
+
+Pruebas sin conexión: `npm test`.
+
+# Bot de WhatsApp
 
 Recibe los mensajes de WhatsApp (webhook de la Cloud API de Meta), te guía campo por campo y deja el movimiento en la **Inbox** del Apps Script. La app lo muestra como "pendiente de WhatsApp" hasta que lo confirmes. Nunca escribe directo en tus datos.
 
@@ -13,7 +33,7 @@ npx wrangler login
 npx wrangler kv namespace create STATE        # copiá el id que imprime en wrangler.toml
 ```
 
-Editá `wrangler.toml`: `PHONE_NUMBER_ID`, `GAS_URL`, `ALLOWED_NUMBERS` (tu número, ej. `5491155551234`), y el `id` del KV.
+En `wrangler.toml` descomentá el bloque `kv_namespaces` y poné el `id` del KV. `GAS_URL` y `GAS_TOKEN` ya quedaron cargados si instalaste el conector.
 
 Secretos (te los pide por consola, no quedan en el repo):
 
@@ -21,7 +41,8 @@ Secretos (te los pide por consola, no quedan en el repo):
 npx wrangler secret put META_APP_SECRET
 npx wrangler secret put META_TOKEN
 npx wrangler secret put META_VERIFY_TOKEN
-npx wrangler secret put GAS_TOKEN
+npx wrangler secret put PHONE_NUMBER_ID
+npx wrangler secret put ALLOWED_NUMBERS       # tu número, ej. 5491155551234
 ```
 
 Desplegar:

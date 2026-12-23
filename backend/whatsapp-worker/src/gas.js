@@ -1,5 +1,5 @@
 // Cliente del Apps Script (meta, inboxAppend, ai). La URL /exec redirige (302): fetch la sigue solo.
-async function gasFetch(env, action, body) {
+export async function gasFetch(env, action, body) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 55000);
   try {
@@ -12,12 +12,13 @@ async function gasFetch(env, action, body) {
     try { return JSON.parse(txt); } catch (x) { return { ok: false, code: 'BAD_JSON', error: txt.slice(0, 200) }; }
   } finally { clearTimeout(t); }
 }
-async function gasGet(env, action, params) {
+export async function gasGet(env, action, params) {
   const u = new URL(env.GAS_URL);
   u.searchParams.set('action', action); u.searchParams.set('token', env.GAS_TOKEN);
   Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u.toString(), { redirect: 'follow' });
-  return r.json();
+  const r = await fetch(u.toString(), { redirect: 'follow', signal: AbortSignal.timeout(55000) });
+  const txt = await r.text();
+  try { return JSON.parse(txt); } catch (x) { return { ok: false, code: 'BAD_JSON', error: 'el Apps Script devolvió una página en vez de datos (revisá la URL y que esté publicado para cualquier persona)' }; }
 }
 
 // Cuentas/categorías/subcategorías/reglas de la app, cacheadas 5 min en KV

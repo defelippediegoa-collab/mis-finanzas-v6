@@ -6,7 +6,7 @@ function openBulk(){$('#menu').classList.remove('on');BK.sel.clear();
   fill($('#bk-type'),['Todos','Gastos','Ingresos','Transferencias'],'Todos');
   fillAccounts($('#bk-account'),'(todas)','(todas)');
   fill($('#bk-cat'),['(todas)','(sin categoría)',...DB.cats.expense,...DB.cats.income],'(todas)');
-  bkFillSub();fill($('#bk-source'),['(todos)','app','ticket','wa','share','manual','import'],'(todos)');
+  bkFillSub();fill($('#bk-source'),['(todos)','app','ticket','claude','wa','share','manual','import'],'(todos)');
   $('#bk-q').value='';$('#bk-tag').value='';
   fill($('#bk-action'),['Cambiar categoría','Cambiar subcategoría','Cambiar cuenta','Agregar etiqueta','Quitar etiqueta'],'Cambiar categoría');
   bkActionUI();bkRun();$('#bulkScrim').classList.add('on');}

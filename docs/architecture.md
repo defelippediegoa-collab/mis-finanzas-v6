@@ -9,12 +9,14 @@
    │                  ──▶ api.anthropic.com (clave en Script Properties)
    ▲
    │  inboxAppend / meta / ai
- Cloudflare Worker (bot de WhatsApp) ◀──▶ Meta Cloud API (número de prueba)
+ Cloudflare Worker  /mcp ◀──▶ Claude (conector propio, clave en el encabezado Authorization)
+                    /webhook ◀──▶ Meta Cloud API (bot de WhatsApp, número de prueba)
 ```
 
 ## Principios
 
 - **Un solo escritor del blob**: el teléfono. Cualquier otro origen (bot, futuros scripts) deja movimientos en la **Inbox** y la app los confirma. Así el sync "último escribe gana" nunca pisa datos externos.
+- **Claude no escribe la base**: lee el blob y deja todo en la Inbox con `source:'claude'`. Las altas completas entran solas al abrir la app (`takeClaudeItems`); los cambios masivos (`draft.kind:'bulk'`) esperan aprobación, y el último se puede deshacer (`fin_claude_undo`, solo en el teléfono). Todo lleva el `epoch` del registro: después de "Empezar de nuevo" ya no se aplica solo. Los cálculos de `backend/whatsapp-worker/src/finance.js` repiten las reglas de `model.js`: si cambia uno, cambia el otro.
 - **Sin build**: scripts clásicos cargados en orden desde `index.html`; variables globales compartidas como en la v55. Un archivo nuevo = agregarlo a `index.html` y a `ASSETS` en `sw.js`.
 - **Config del dispositivo separada de los datos**: `fin_cfg_v5` (URL, token, modelo) no viaja en exports ni en la nube.
 - **La IA es opcional**: sin `ANTHROPIC_API_KEY` el servidor responde `AI_UNCONFIGURED` y la app ofrece carga manual.
@@ -30,7 +32,7 @@ Ver `app/js/store.js` (`normalize`, `mergeDB`). Movimiento:
   rate?, currencyTo?, amountTo?, hist?,
   // v5
   merchant?, items?:[{desc,key,qty,unit:'u'|'kg'|'l'|'m',unitPrice,amount,discount?}],
-  source?:'app'|'ticket'|'wa'|'share'|'import', inboxId?, ticketId?, createdAt?, updatedAt? }
+  source?:'app'|'ticket'|'wa'|'claude'|'share'|'import', inboxId?, ticketId?, createdAt?, updatedAt? }
 ```
 
 Cuentas y categorías se referencian por **nombre** (herencia de la v55). Renombrar una cuenta reescribe sus referencias.

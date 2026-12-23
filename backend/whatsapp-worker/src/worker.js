@@ -1,5 +1,6 @@
 // Webhook de WhatsApp Cloud API → conversación guiada → Inbox del Apps Script
 import { handle, emptyState } from './flow.js';
+import { handleMcp } from './mcp.js';
 import { markRead, sendText } from './meta.js';
 
 const STATE_TTL = 1800; // 30 min sin actividad: se olvida la conversación a medias
@@ -8,7 +9,10 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '') return new Response('finbot ok', { status: 200 });
+    if (url.pathname === '/mcp') return handleMcp(req, env);      // conector de Claude
     if (url.pathname !== '/webhook') return new Response('not found', { status: 404 });
+
+    if (!env.META_VERIFY_TOKEN || !env.STATE) return new Response('whatsapp sin configurar', { status: 503 });
 
     if (req.method === 'GET') { // verificación del webhook (Meta manda hub.challenge y hay que devolverlo en texto plano)
       const mode = url.searchParams.get('hub.mode'), token = url.searchParams.get('hub.verify_token'), challenge = url.searchParams.get('hub.challenge');

@@ -39,7 +39,9 @@ async function cloudPush(silent,_retry){
     const m=': '+apiErrMsg(j);setSyncSt('Estado: error'+m);if(!silent)toast('No se pudo subir'+m);}
   catch(e){setSyncSt('Estado: error de conexión ('+(e.message||e)+')');if(!silent)toast('Revisá la URL y que esté publicada para "Cualquier persona"');}}
 
-async function cloudPull(silent){if(!silent)readSyncForm();if(!CFG.syncUrl){if(!silent)toast('Pegá primero la URL');return false;}
+let _pulling=null; // bajada en curso
+async function cloudPull(silent){const p=cloudPullNow(silent);_pulling=p;try{return await p;}finally{if(_pulling===p)_pulling=null;}}
+async function cloudPullNow(silent){if(!silent)readSyncForm();if(!CFG.syncUrl){if(!silent)toast('Pegá primero la URL');return false;}
   const localTime=DB.updatedAt||0;
   try{const j=await apiGet('blob');
     if(j&&j.ok===false){if(!silent)toast('No se pudo bajar: '+apiErrMsg(j));return false;}

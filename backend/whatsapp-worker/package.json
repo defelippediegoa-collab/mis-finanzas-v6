@@ -7,7 +7,9 @@
     "deploy": "wrangler deploy",
     "tail": "wrangler tail",
     "test:send": "node test/send.mjs",
-    "test": "node test/flow.test.mjs"
+    "test": "node test/flow.test.mjs && node test/mcp.test.mjs",
+    "setup": "node setup.mjs",
+    "clave": "node setup.mjs --nueva-clave"
   },
   "devDependencies": {
     "wrangler": "^4"

@@ -72,7 +72,7 @@ $('#saveTx').onclick=()=>{
     else{t.type=fType;t.account=$('#f-account').value;t.category=$('#f-category').value;t.sub=$('#f-sub').value==='—'?'':$('#f-sub').value;t.currency=curOf(t.account);t.note=$('#f-note').value||'';if(fType==='expense'&&isCard(t.account)&&fPay==='once'){t.dueMonth=$('#f-paymonth').value;}else delete t.dueMonth;}
     if(t.type==='expense')applyRefund(t,t.ticketId||t.id,t.inst?t.amount*t.inst[1]:t.amount);else{delete t.refund;}
     persist();$('#scrim').classList.remove('on');cur=new Date(+date.slice(0,4),+date.slice(5,7)-1,1);render();if(detail&&detailRefresh)detailRefresh();toast(wasHist?'Actualizado · ahora afecta el saldo':'Actualizado');return;}
-  const ibx=INBOX_EDIT?{source:'wa',inboxId:INBOX_EDIT}:{}; // vino de la bandeja de WhatsApp
+  const ibx=INBOX_EDIT?{source:(INBOX.find(x=>x.id===INBOX_EDIT)||{}).source||'wa',inboxId:INBOX_EDIT}:{}; // vino de Pendientes
   if(fType==='transfer'){const from=$('#f-account').value,to=$('#f-to').value;const fc=curOf(from),tc=curOf(to);
     const rec={id:'u'+Date.now(),date,type:'transfer',from,to,amount:amt,currency:fc,note:$('#f-note').value||'',source:'app',createdAt:Date.now(),...ibx};if(tags.length)rec.tags=tags;
     if(fc!==tc){const rate=parseFloat($('#f-rate').value)||DB.usdRate;rec.rate=rate;rec.currencyTo=tc;rec.amountTo=convertAmt(amt,fc,tc,rate);}

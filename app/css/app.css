@@ -310,6 +310,7 @@
   .ibrow .ibsub{font-size:12px;color:var(--muted);margin-top:4px}
   .ibrow .ibbtns{display:flex;gap:8px;margin-top:10px}.ibrow .ibbtns button{flex:1;border-radius:9px;padding:9px;border:1px solid var(--line);background:var(--btn2);color:var(--txt);cursor:pointer;font-size:13px}
   .ibrow .ibbtns .ib-ok{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent);font-weight:600}
+  .ibdet{margin-top:8px;font-size:13px}.ibdet summary{cursor:pointer;color:var(--accent);padding:4px 0}.ibch{padding:7px 0;border-top:1px solid var(--line)}.ibch>div{display:flex;justify-content:space-between;gap:10px}.ibch b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ibch small{color:var(--muted);font-size:11px}.ibch.gone small{color:var(--expense)}
   .sheet.bulk{max-height:96vh}
   .bkfilters{padding:8px 0 4px;border-bottom:1px solid var(--line)}
   .bkfilters .row2{padding:4px 18px}.bkfilters label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
