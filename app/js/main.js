@@ -13,7 +13,8 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
     const offer=()=>{const w=reg.waiting;if(!w)return;const bar=$('#updBar');bar.classList.remove('hidden');bar.onclick=()=>{bar.classList.add('hidden');w.postMessage('SKIP_WAITING');};};
     // Si la versión nueva se descubrió mientras arrancábamos, ya está en reg.installing: la vigilamos igual.
     const watch=w=>{if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer();});};
-    if(reg.waiting)offer();watch(reg.installing);
+    // Ya descargada de antes: al abrir se aplica sola, salvo que haya un formulario abierto (acceso directo o compartir)
+    if(reg.waiting){if(document.querySelector('.scrim.on')||location.search)offer();else{reg.waiting.postMessage('SKIP_WAITING');setTimeout(()=>{if(reg.waiting)offer();},3000);}}watch(reg.installing);
     reg.addEventListener('updatefound',()=>watch(reg.installing));
     reg.update().catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
