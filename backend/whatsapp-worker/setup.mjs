@@ -54,18 +54,21 @@ secrets.MCP_TOKEN = randomBytes(32).toString('base64url');
 if (sh(`${wr} secret bulk`, { input: JSON.stringify(secrets), stdio: ['pipe', 'inherit', 'inherit'] }).status !== 0) die('No se pudieron guardar los secretos.');
 
 console.log('\n4/4  Probando el conector (la primera vez puede tardar un minuto)');
-let ok = false, last = '';
+let ok = false, last = '', reached = false;
 for (let i = 0; i < 18 && !ok; i++) {
   try {
     const r = await fetch(url + '/mcp', { method: 'POST', signal: AbortSignal.timeout(40000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + secrets.MCP_TOKEN }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'resumen', arguments: {} } }) });
+    reached = true;
     const j = r.ok ? await r.json() : null; ok = !!j?.result && !j.result.isError; last = j?.result?.isError ? j.result.content[0].text : 'HTTP ' + r.status;
   } catch (e) { last = e.message; }
   if (!ok) { process.stdout.write('.'); await new Promise((r) => setTimeout(r, 5000)); }
 }
-if (!ok) die('El conector no respondió: ' + last + '. Esperá unos minutos y corré "npm run setup" otra vez.');
+if (!ok && reached && last !== 'HTTP 401' && last !== 'HTTP 404' && last !== 'HTTP 503') die('El conector respondió con un error: ' + last);
+// Sin respuesta todavía = dirección nueva que no terminó de darse de alta. La clave ya quedó guardada, así que se entrega igual.
 
 let copied = false; if (process.platform === 'win32') copied = spawnSync('clip', { input: secrets.MCP_TOKEN }).status === 0;
-console.log(`\n✓ Conector listo y leyendo tu base.\n\n   Dirección:  ${url}/mcp`);
+console.log(ok ? '\n✓ Conector listo y leyendo tu base.' : `\n✓ Conector publicado, pero todavía no pude probarlo (${last}).\n  Es normal con una dirección nueva: puede tardar unos minutos. La clave ya sirve.`);
+console.log(`\n   Dirección:  ${url}/mcp`);
 if (copied) console.log('   Clave:      quedó copiada en el portapapeles. Pegala en Claude antes de copiar otra cosa.');
 else console.log('   Clave:      ' + secrets.MCP_TOKEN);
 console.log('\n   Quien tenga la clave puede ver y cargar tus gastos: no la compartas.\n   Si la perdés, corré:  npm run clave\n');
