@@ -45,5 +45,55 @@
         }
       ]
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "Cargar gasto",
+      "short_name": "Gasto",
+      "url": "./?nuevo=gasto",
+      "icons": [
+        {
+          "src": "icons/ac-gasto.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Escanear ticket",
+      "short_name": "Ticket",
+      "url": "./?nuevo=ticket",
+      "icons": [
+        {
+          "src": "icons/ac-ticket.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Cargar ingreso",
+      "short_name": "Ingreso",
+      "url": "./?nuevo=ingreso",
+      "icons": [
+        {
+          "src": "icons/ac-ingreso.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Cargar transferencia",
+      "short_name": "Transferir",
+      "url": "./?nuevo=transferencia",
+      "icons": [
+        {
+          "src": "icons/ac-transferencia.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

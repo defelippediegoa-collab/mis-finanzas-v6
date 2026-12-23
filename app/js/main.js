@@ -4,7 +4,7 @@ Store.save(DB);setView('trans');
 $('#greetDate').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
 $('#verLbl').textContent='Versión v'+APP_VERSION;
 if(CFG.syncUrl&&CFG.syncAuto)cloudPull(true);
-pollInbox(true);handleShare();
+pollInbox(true);handleShare();handleShortcut();
 // Si la app quedó abierta y cambió el día, recargamos para que "hoy" y los meses actuales no queden congelados.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&localDate()!==BOOT_DATE)location.reload();});
 // Service worker con aviso de versión nueva (el usuario decide cuándo actualizar).
@@ -22,5 +22,6 @@ if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
     vl.onclick=async()=>{vl.textContent='Buscando actualización…';try{await reg.update();}catch(e){}
       setTimeout(()=>{if(reg.waiting){offer();vl.textContent='Versión v'+APP_VERSION+' · hay una nueva ↑';}else if(reg.installing){vl.textContent='Descargando versión nueva…';watch(reg.installing);}else{vl.textContent='Versión v'+APP_VERSION+' · es la última';setTimeout(()=>{vl.textContent='Versión v'+APP_VERSION;},2500);}},1500);};
   }).catch(()=>{});
-  let _reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_reloading)return;_reloading=true;location.reload();});
+  let _reloading=!navigator.serviceWorker.controller; // en la primera instalación no hay versión vieja que reemplazar: no recargamos
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_reloading){_reloading=false;return;}_reloading=true;location.reload();});
 }

@@ -12,6 +12,17 @@ async function handleShare(){
     const text=(meta.text||'').trim();if(text)shareText(text);
   }catch(e){toast('No se pudo leer lo compartido');}
 }
+/* ---------- Accesos directos del escritorio (manifest "shortcuts"): ./?nuevo=gasto|ingreso|transferencia|ticket ---------- */
+function handleShortcut(){
+  const u=new URL(location.href),k=u.searchParams.get('nuevo');if(!k)return;
+  history.replaceState(null,'',u.pathname); // que al recargar no se vuelva a abrir
+  if(k==='ticket'){openTicket();return;}
+  const type={gasto:'expense',ingreso:'income',transferencia:'transfer'}[k];if(!type)return;
+  // Propone la última cuenta usada para ese tipo de movimiento
+  const last=DB.tx.filter(t=>t.type===type&&t.createdAt&&!t.opening&&!t.pending&&!t.loanId).sort((a,b)=>b.createdAt-a.createdAt)[0];
+  openSheet(null,Object.assign({type},last?(type==='transfer'?{from:last.from,to:last.to}:{account:last.account}):{}));
+  $('#f-amount').focus();
+}
 // Texto compartido (ej. desde WhatsApp): con IA se interpreta; sin IA va a la nota del formulario.
 async function shareText(text){
   const info=await aiInfo();
