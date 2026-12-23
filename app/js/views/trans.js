@@ -1,14 +1,14 @@
 /* ---------- TRANSACCIONES ---------- */
-function txMatch(t,q){const hay=[t.note,t.category,t.sub,t.account,t.from,t.to,String(t.amount),(t.tags||[]).map(g=>'#'+g).join(' '),(t.tags||[]).join(' ')].filter(Boolean).join(' ').toLowerCase();return q.split(/\s+/).every(w=>hay.includes(w));}
+function txMatch(t,q){const hay=[t.note,t.who,t.category,t.sub,t.account,t.from,t.to,String(t.amount),(t.tags||[]).map(g=>'#'+g).join(' '),(t.tags||[]).join(' ')].filter(Boolean).join(' ').toLowerCase();return q.split(/\s+/).every(w=>hay.includes(w));}
 function renderDiario(){
   const q=(txQuery||'').trim().toLowerCase();
   const list=q?DB.tx.filter(t=>txMatch(t,q)).sort((a,b)=>b.date.localeCompare(a.date))
               :DB.tx.filter(t=>!t.opening&&ymOf(t.date)===ym(cur)).sort((a,b)=>b.date.localeCompare(a.date));
   let inc=0,exp=0;
-  if(q){list.forEach(t=>{if(!isARS(t)||t.pending||t.opening)return;if(t.type==='income')inc+=t.amount;else if(t.type==='expense')exp+=t.amount;});}
+  if(q){list.forEach(t=>{if(!isARS(t)||t.pending||offMonth(t))return;if(t.type==='income')inc+=t.amount;else if(t.type==='expense')exp+=t.amount;});}
   else{
     const mtx=DB.tx.filter(t=>!t.opening&&ymOf(t.date)===ym(cur));
-    mtx.forEach(t=>{if(!isARS(t))return;
+    mtx.forEach(t=>{if(!isARS(t)||(t.who&&homeMode==='mes'))return;
       if(t.type==='income'&&!t.pending&&!isCard(t.account))inc+=t.amount;
       else if(t.type==='transfer'&&isLoanAcct(t.from)&&!isLoanAcct(t.to))inc+=(t.amountTo!=null?t.amountTo:t.amount); // préstamo recibido: entra como plata del mes
       else if(t.type==='transfer'&&isLoanAcct(t.to)&&!isLoanAcct(t.from))exp+=t.amount; // capital de una cuota: sale como gasto del mes
@@ -45,7 +45,7 @@ function renderDiario(){
     const m2=ym(cur);const isHid=n=>{const a=acct(n);return a&&a.includeInTotal===false;};
     const isOper=n=>{const a=acct(n);return a&&a.includeInTotal!==false&&a.type!=='Tarjetas de crédito'&&a.type!=='Préstamo';};
     let I2=0,C2=0,compras=0,pagos=0,deAh=0,aAh=0;
-    DB.tx.forEach(t=>{if(t.opening||ymOf(t.date)!==m2)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
+    DB.tx.forEach(t=>{if(t.opening||(t.who&&homeMode==='mes')||ymOf(t.date)!==m2)return;const cu=t.currency||'ARS';const ars=toARS(t.amount,cu)||0;
       if(t.type==='income'&&!t.pending&&!isCard(t.account)){I2+=ars;if(isHid(t.account))aAh+=ars;}
       else if(t.type==='expense'){C2+=ars;if(isCard(t.account))compras+=ars;else if(isHid(t.account))deAh+=ars;}
       else if(t.type==='transfer'){const amtTo=t.amountTo!=null?t.amountTo:t.amount;const vTo=toARS(amtTo,curOf(t.to))||0;
@@ -100,7 +100,7 @@ function dayGroups(list){
   const dows=['dom','lun','mar','mié','jue','vie','sáb'];let html='';
   Object.keys(days).sort((a,b)=>b.localeCompare(a)).forEach(d=>{
     const dt=new Date(d+'T12:00:00');let di=0,de=0;
-    days[d].forEach(t=>{if(!isARS(t)||t.pending||t.opening)return;if(t.type==='income')di+=t.amount;else if(t.type==='expense')de+=t.amount;});
+    days[d].forEach(t=>{if(!isARS(t)||t.pending||offMonth(t))return;if(t.type==='income')di+=t.amount;else if(t.type==='expense')de+=t.amount;});
     html+='<div class="day"><div class="dayhead"><div class="left"><span class="dnum">'+dt.getDate()+'</span><span class="dow">'+dows[dt.getDay()]+'</span><span class="dm">'+String(dt.getMonth()+1).padStart(2,'0')+'.'+dt.getFullYear()+'</span></div><div class="tot">'+(di?'<span class="pos">'+money(di)+'</span>':'')+(de?'<span class="neg">'+money(de)+'</span>':'')+'</div></div>';
     days[d].forEach(t=>html+=txRow(t));html+='</div>';
   });
@@ -111,8 +111,8 @@ function bindTx(scope){document.querySelectorAll(scope+' .tx').forEach(el=>el.on
 function txRow(t){
   let cn,sn,mid,amt,cls,c=t.currency||'ARS';
   if(t.type==='transfer'){cn='Transferencia';sn='';mid=t.from+' → '+t.to;amt=money(t.amount,c);cls='';}
-  else{cn=t.category||(t.opening?'Saldo anterior':'');sn=t.sub||'';mid=t.account||'';amt=money(t.amount,c);cls=t.type==='income'?'pos':'neg';}
-  let b='';if(t.opening)b+='<span class="badge">anterior</span>';if(t.pending)b+='<span class="badge pend">⏳ pendiente</span>';if(t.refund)b+='<span class="badge pend">↩ '+(t.refund.pct?t.refund.pct+'%':money(t.refund.amount,c))+'</span>';if(t.items&&t.items.length)b+='<span class="badge tk">🧾'+(t.ticketPart?' '+t.ticketPart[0]+'/'+t.ticketPart[1]:'')+'</span>';else if(t.ticketPart)b+='<span class="badge tk">parte '+t.ticketPart[0]+'/'+t.ticketPart[1]+'</span>';if(t.inst)b+='<span class="badge">'+t.inst[0]+'/'+t.inst[1]+'</span>';if(t.dueMonth)b+='<span class="badge future">paga '+t.dueMonth+'</span>';
+  else{cn=t.who?esc('🤝 '+t.who):(t.category||(t.opening?'Saldo anterior':''));sn=t.sub||'';mid=t.account||'';amt=money(t.amount,c);cls=t.type==='income'?'pos':'neg';}
+  let b='';if(t.opening)b+='<span class="badge">anterior</span>';if(t.who)b+='<span class="badge">'+(t.type==='income'?'te devolvió':'para otro')+'</span>';if(t.pending)b+='<span class="badge pend">⏳ pendiente</span>';if(t.refund)b+='<span class="badge pend">↩ '+(t.refund.pct?t.refund.pct+'%':money(t.refund.amount,c))+'</span>';if(t.items&&t.items.length)b+='<span class="badge tk">🧾'+(t.ticketPart?' '+t.ticketPart[0]+'/'+t.ticketPart[1]:'')+'</span>';else if(t.ticketPart)b+='<span class="badge tk">parte '+t.ticketPart[0]+'/'+t.ticketPart[1]+'</span>';if(t.inst)b+='<span class="badge">'+t.inst[0]+'/'+t.inst[1]+'</span>';if(t.dueMonth)b+='<span class="badge future">paga '+t.dueMonth+'</span>';
   (t.tags||[]).forEach(g=>b+='<span class="tagchip" data-tag="'+esc(g)+'">#'+esc(g)+'</span>');
   return '<div class="tx'+(t.pending?' pend':'')+'" data-id="'+t.id+'"><div class="cat"><div class="cn">'+cn+'</div><div class="sn">'+(sn||'&nbsp;')+'</div></div><div class="mid"><span class="midtx">'+mid+'</span>'+b+'</div><div class="amt '+cls+'">'+amt+'</div></div>';
 }

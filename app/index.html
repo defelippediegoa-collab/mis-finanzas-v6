@@ -27,6 +27,7 @@
     <button id="inboxBtn">📥 Pendientes (Claude y WhatsApp)</button>
     <button id="bulkBtn">☑️ Edición masiva</button>
     <button id="productsBtn">🏷️ Productos y precios</button>
+    <button id="owedBtn">🤝 Me deben</button>
     <button id="loanBtn">🏦 Nuevo préstamo</button>
     <button id="remindersBtn">Recordatorios</button>
     <button id="pasteRemBtn">Pegar recordatorios de Claude</button>
@@ -146,6 +147,8 @@
     <div id="f-ref-fields" class="hidden"><div class="row2" style="padding:4px 0"><div><label style="font-size:12px;color:var(--muted)">% que vuelve</label><input type="number" id="f-ref-pct" inputmode="decimal" placeholder="20"></div><div><label style="font-size:12px;color:var(--muted)">o importe fijo</label><input type="number" id="f-ref-amt" inputmode="decimal" placeholder="0"></div></div>
     <div class="row2" style="padding:4px 0"><div><label style="font-size:12px;color:var(--muted)">Vuelve a</label><select id="f-ref-acc"></select></div><div><label style="font-size:12px;color:var(--muted)">Fecha estimada</label><input type="date" id="f-ref-due"></div></div>
     <div class="hint" id="f-ref-hint"></div><div class="hint" id="f-ref-state" style="color:var(--muted)"></div></div></div>
+  <div class="fld hidden" id="f-who-wrap"><label class="refhead"><input type="checkbox" id="f-who-on"> <span id="f-who-lbl"></span></label>
+    <div id="f-who-fields" class="hidden"><input id="f-who" list="who-suggestions" autocomplete="off" placeholder="Nombre de la persona"><datalist id="who-suggestions"></datalist><div class="hint" id="f-who-hint"></div></div></div>
   <div class="extra hidden" id="fxExtra"><div class="row2" style="padding:6px 18px"><div><label style="font-size:12px;color:var(--muted)">Tipo de cambio</label><input type="number" id="f-rate" inputmode="decimal" placeholder="0"></div><div><label style="font-size:12px;color:var(--muted)" id="fxToLbl">Recibe</label><input id="f-amountto" disabled></div></div><div class="hint" style="padding:0 18px" id="fxHint"></div></div>
   <div class="fld"><label>Fecha</label><input type="date" id="f-date"></div>
   <div id="payModeWrap">
@@ -433,6 +436,7 @@
 <script src="js/views/products.js"></script>
 <script src="js/views/loans.js"></script>
 <script src="js/views/fresh.js"></script>
+<script src="js/views/owed.js"></script>
 <script src="js/views/inbox.js"></script>
 <script src="js/views/claude.js"></script>
 <script src="js/share.js"></script>

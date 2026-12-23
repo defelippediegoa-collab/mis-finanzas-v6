@@ -63,7 +63,7 @@
   .fincard{margin:0 16px 4px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .fincard>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:13px;font-weight:600}
   .fincard>summary::-webkit-details-marker{display:none}
-  .fincard .finhead{padding:2px 16px 8px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+  .finhead{padding:2px 16px 8px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
   .finrow{display:flex;justify-content:space-between;gap:10px;padding:7px 16px;font-size:12.5px}
   .finrow:last-child{padding-bottom:14px}
   .finrow small{color:var(--muted);font-weight:400}

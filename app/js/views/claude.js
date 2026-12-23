@@ -17,8 +17,9 @@ function txFromDraft(it){const d=it.draft||{};
     return[rec];}
   if(d.type!=='expense'&&d.type!=='income')return null;
   const cur=curOf(d.account);if(!acct(d.account)||isLoanAcct(d.account)||(d.currency&&d.currency!==cur))return null;
-  if(!DB.cats[d.type].includes(d.category)||(d.sub&&!(DB.subs[d.category]||[]).includes(d.sub)))return null;
-  Object.assign(base,{account:d.account,currency:cur,category:d.category,sub:d.sub||''});
+  const who=d.who?(whoNames().get(normKey(d.who))||String(d.who)):'';
+  if(!who&&(!DB.cats[d.type].includes(d.category)||(d.sub&&!(DB.subs[d.category]||[]).includes(d.sub))))return null;
+  Object.assign(base,{account:d.account,currency:cur,category:d.category||'',sub:d.sub||''});if(who)setWho(base,who);
   if(d.type==='income'||!isCard(d.account))return d.inst?null:[base];
   const due=/^\d{4}-\d\d$/.test(d.dueMonth||'')?d.dueMonth:shiftMonthStr(d.date,1).slice(0,7),n=d.inst?d.inst[1]:1;
   if(!(n>1))return[{...base,dueMonth:due,purchaseDate:d.date}];
@@ -30,7 +31,7 @@ function takeClaudeItems(){
   const have=new Set(DB.tx.map(t=>t.inboxId).filter(Boolean)),done=[],names=[];
   INBOX.filter(it=>it.source==='claude'&&!isProposal(it)).forEach(it=>{
     if(have.has(it.id)){done.push(it.id);return;} // ya había entrado y no llegó a avisarse
-    const recs=txFromDraft(it);if(!recs)return;DB.tx.push(...recs);done.push(it.id);names.push(it.draft.note||it.draft.category||'transferencia');});
+    const recs=txFromDraft(it);if(!recs)return;DB.tx.push(...recs);done.push(it.id);names.push(it.draft.note||it.draft.category||it.draft.who||'transferencia');});
   if(names.length){persist();if(detail&&detailRefresh)detailRefresh();else render();toast(names.length===1?'Claude cargó: '+names[0]+' ✓':'Claude cargó '+names.length+' movimientos ✓');}
   if(done.length)inboxMarkDone(done,'done');
 }
@@ -46,6 +47,7 @@ function proposalPlan(p){const by=new Map(DB.tx.map(t=>[t.id,t])),plan={rows:[],
     if(c.category!=null){if(t.type==='transfer'||!cats[t.type].has(c.category)){plan.skipped++;return;}if(t.category!==c.category||(t.sub||'')!==(c.sub||'')){next.category=c.category;next.sub=c.sub||'';}}
     else if(c.sub!=null&&t.type!=='transfer'&&(t.sub||'')!==c.sub)next.sub=c.sub;
     if('sub'in next)what.push(catLbl(t.category,t.sub)+' → '+catLbl(next.category||t.category,next.sub));
+    if(c.who!=null&&t.type!=='transfer'&&(t.who||'')!==c.who){next.who=c.who;if(c.who){next.category='';next.sub='';}what.push(c.who?(t.type==='income'?'🤝 es una devolución de '+c.who:'🤝 es para '+c.who+' (no cuenta como gasto tuyo)'):'deja de ser de '+t.who);}
     if(c.addTags||c.rmTags){const old=t.tags||[],tg=[...new Set([...old,...(c.addTags||[])])].filter(g=>!(c.rmTags||[]).includes(g));if(tg.join('|')!==old.join('|')){next.tags=tg;what.push('etiquetas: '+(tg.length?'#'+tg.join(' #'):'ninguna'));}}
     if(c.note!=null){const n=c.note+(t.inst&&/\(\d+\/\d+\)$/.test(t.note||'')?' ('+t.inst[0]+'/'+t.inst[1]+')':'');if(n!==(t.note||'')){next.note=n;what.push('nota: '+(n||'(vacía)'));}}
     if(what.length)plan.rows.push({t,next,what:what.join(' · ')});}));
@@ -71,7 +73,7 @@ function applyProposal(id){const it=INBOX.find(x=>x.id===id);if(!it)return;const
     if(isNew)u.created.push({kind:c.kind,category:c.category});if(c.sub&&!DB.subs[c.category].includes(c.sub)){DB.subs[c.category].push(c.sub);u.created.push({kind:c.kind,category:c.category,sub:c.sub});}});
   const del=new Set();
   plan.rows.forEach(r=>{u.tx.push({del:!!r.del,t:JSON.parse(JSON.stringify(r.t))});if(r.del){del.add(r.t.id);return;}
-    const n=r.next;if('category'in n)r.t.category=n.category;if('sub'in n)r.t.sub=n.sub;if('note'in n)r.t.note=n.note;if(n.tags){if(n.tags.length)r.t.tags=n.tags;else delete r.t.tags;}r.t.updatedAt=at;});
+    const n=r.next;if('category'in n)r.t.category=n.category;if('sub'in n)r.t.sub=n.sub;if('who'in n){if(n.who)r.t.who=n.who;else delete r.t.who;}if('note'in n)r.t.note=n.note;if(n.tags){if(n.tags.length)r.t.tags=n.tags;else delete r.t.tags;}r.t.updatedAt=at;});
   if(del.size)DB.tx=DB.tx.filter(t=>!del.has(t.id));
   let kept=0;(p.remove||[]).forEach(c=>{const uses=x=>x.category===c.category&&(!c.sub||(x.sub||'')===c.sub);if(DB.tx.some(uses)||DB.reminders.some(uses)){kept++;return;}
     const fixed=Object.keys(DB.fixed).filter(k=>c.sub?k===c.category+'|'+c.sub:k.startsWith(c.category+'|'));fixed.forEach(k=>delete DB.fixed[k]);

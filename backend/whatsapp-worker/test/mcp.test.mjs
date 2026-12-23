@@ -89,6 +89,16 @@ await t('propuestas', async () => {
   const err = async (cambios, re) => assert.match((await call('proponer_cambios', { titulo: 'x', cambios })).error, re);
   await err([{ ids: ['zz'], nota: 'a' }], /No encontré/); await err([{ ids: ['u6'], eliminar: true }], /préstamo/); await err([{ ids: ['u1', 'u5'], categoria: 'Auto' }], /todos gastos/); await err([{ ids: ['u1'] }], /no indica/); await err([{ ids: ['u1'], nota: 'a' }, { ids: ['u1'], nota: 'b' }], /dos cambios/);
 });
+await t('para otra persona', async () => {
+  const g0 = (await call('resumen', {})).mes_actual;
+  await call('agregar_movimientos', { movimientos: [{ tipo: 'gasto', importe: 900, cuenta: 'Visa', persona: 'Eva', cuotas: 3, nota: 'tele' }, { tipo: 'ingreso', importe: 400, cuenta: 'Banco', persona: ' eva ' }] });
+  assert.equal(last().who, ' eva '.trim()); assert.equal(last().category, '');
+  const r = await call('resumen', {}); assert.deepEqual(r.mes_actual, g0); assert.deepEqual(r.me_deben, [{ persona: 'Eva', debe_este_mes: 0, debe_mas_adelante: 500, ya_devolvio: 400 }]);
+  assert.equal((await call('buscar_movimientos', { persona: 'eva' })).coincidencias, 4);
+  inbox.splice(-2);
+  await call('proponer_cambios', { titulo: 'x', cambios: [{ ids: ['u3_0'], incluir_todas_las_cuotas: true, persona: 'Eva' }] }); assert.deepEqual(last().changes, [{ ids: ['u3_0', 'u3_1'], who: 'Eva' }]); inbox.pop();
+  assert.match((await call('proponer_cambios', { titulo: 'x', cambios: [{ ids: ['u6'], persona: 'Eva' }] })).error, /transferencia/);
+});
 await t('pendientes', async () => {
   const p = await call('ver_pendientes', {}); assert.equal(p.pendientes.length, 4); assert.equal(p.pendientes[3].propuesta, 'Ordenar');
   assert.equal((await call('cancelar_pendiente', { ids: [p.pendientes[3].id] })).cancelados, 1); assert.match((await call('cancelar_pendiente', { ids: ['nope'] })).error, /Ya no están/);

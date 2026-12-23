@@ -57,6 +57,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   h+='<div class="acchero"><div class="ahlbl">Deuda total hoy (tarjetas'+(dLoans>0?' + préstamos':'')+')</div><div class="big neg">'+money(dNow)+'</div>'+(dLoans>0?'<div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">💳 tarjetas '+money(dNow-dLoans)+' · 🏦 préstamos '+money(dLoans)+'</div>':'')+
     '<div class="'+(delta<=0?'pos':'neg')+'" style="font-weight:700;font-size:13.5px;margin-bottom:2px">'+(delta<=0?'▼ Bajó ':'▲ Subió ')+money(Math.abs(delta))+' desde fin de '+finMesPasado.toLocaleDateString('es-AR',{month:'long'})+'</div>'+
     '<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">Este mes: compras con tarjeta '+money(compras)+' · pagos '+money(pagosM)+'</div>'+dbars+'</div>';
+  {const ow=owedPeople().reduce((s,p)=>s+p.total,0);if(ow>0.5)h+='<div class="catlist"><div class="catrow" id="cardsOwed"><div class="crtop"><span>🤝 Me deben por compras para otros ›</span><span><b>'+money(ow)+'</b></span></div></div></div>';}
   h+=loansSectionHtml();
   // ---- Compromisos mensuales: vencimientos de tarjeta + recordatorios de cada mes ----
   const compM=[];
@@ -76,7 +77,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   // categorías de los consumos pendientes (mes de pago >= mes actual)
   const pend=DB.tx.filter(t=>t.type==='expense'&&isCard(t.account)&&payMonthOf(t)>=MESACTUAL);
   const byCat={};let totC=0;
-  pend.forEach(t=>{const ars=toARS(t.amount,t.currency||'ARS')||0;byCat[t.category||'Otros']=(byCat[t.category||'Otros']||0)+ars;totC+=ars;});
+  pend.forEach(t=>{const ars=toARS(t.amount,t.currency||'ARS')||0;byCat[catName(t)]=(byCat[catName(t)]||0)+ars;totC+=ars;});
   h+='<div class="pj-sec"><span>Categorías de lo que estás pagando</span></div>';
   if(!totC)h+='<div class="empty">No hay consumos de tarjeta pendientes.</div>';
   else{h+='<div class="catlist">';
@@ -87,7 +88,7 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
   const catM={};const catColTot=new Array(6).fill(0);
   DB.tx.forEach(t=>{if(t.type!=='expense'||!isCard(t.account))return;const pm=payMonthOf(t);
     months.forEach((mo,i)=>{if(pm!==mo.m)return;
-      const c=t.category||'Otros';const ars=toARS(t.amount,t.currency||'ARS')||0;
+      const c=catName(t);const ars=toARS(t.amount,t.currency||'ARS')||0;
       (catM[c]=catM[c]||new Array(6).fill(0))[i]+=ars;catColTot[i]+=ars;});});
   const catRows=Object.entries(catM).map(([c,vals])=>({c:c,vals:vals,tot:vals.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.tot-a.tot);
   if(catRows.length){
@@ -101,13 +102,14 @@ function renderCardsView(){  const cards=DB.accounts.filter(a=>a.type==='Tarjeta
     h+='<div class="cardtblwrap"><table class="cardtbl">'+chead+crows+ctot+'</table></div>';
   }
   $('#cardsBody').innerHTML=h;bindLoansSection();
-  document.querySelectorAll('#cardsBody .catrow:not([data-loan])').forEach(el=>el.onclick=()=>openCardCatDetail(el.dataset.cat));
+  document.querySelectorAll('#cardsBody .catrow[data-cat]').forEach(el=>el.onclick=()=>openCardCatDetail(el.dataset.cat));
+  if($('#cardsOwed'))$('#cardsOwed').onclick=openOwed;
   document.querySelectorAll('#cardsBody .cardtbl td.tap').forEach(td=>td.onclick=()=>openCardMonthDetail(td.dataset.acc,td.dataset.m,+td.dataset.i,td.dataset.lab));
 }
 function stripInst(s){return (s||'').replace(/\s*\(\d+\/\d+\)\s*/g,' ').replace(/\s+/g,' ').trim();}
 // Detalle de una categoría: subcategorías con "este mes" y "total por vencer"; adentro, compras en cuotas agrupadas
 function openCardCatDetail(cat){
-  const pend=DB.tx.filter(t=>t.type==='expense'&&isCard(t.account)&&payMonthOf(t)>=MESACTUAL&&(t.category||'Otros')===cat);
+  const pend=DB.tx.filter(t=>t.type==='expense'&&isCard(t.account)&&payMonthOf(t)>=MESACTUAL&&catName(t)===cat);
   const subs={};
   pend.forEach(t=>{const s=t.sub||'—';(subs[s]=subs[s]||[]).push(t);});
   let grandTot=0;

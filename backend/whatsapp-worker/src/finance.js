@@ -6,8 +6,19 @@ export const isCard = (d, n) => { const a = (d.accounts || []).find((x) => x.nam
 const isLoan = (d, n) => { const a = (d.accounts || []).find((x) => x.name === n); return !!a && a.type === 'Préstamo'; };
 const toARS = (d, v, cur) => (cur === 'USD' ? v * (d.usdRate || 1000) : v);
 const payMonth = (t) => t.dueMonth || t.date.slice(0, 7);
-// Cuenta en los totales del mes: excluye pendientes y lo anterior al último reinicio
-export const counts = (t) => !t.pending && !t.opening;
+// Cuenta en los totales del mes: excluye pendientes, lo anterior al último reinicio y lo comprado para otra persona (o su devolución)
+export const counts = (t) => !t.pending && !t.opening && !t.who;
+
+// Igual que owedPeople en app/js/views/owed.js
+export function owed(d, month) {
+  const by = new Map(), v = (t) => toARS(d, t.amount, t.currency);
+  (d.tx || []).forEach((t) => { if (!t.who || t.pending || t.type === 'transfer') return; const k = norm(t.who), p = by.get(k) || { name: t.who, buys: [], paid: 0 }; by.set(k, p); if (t.type === 'expense') p.buys.push(t); else p.paid += v(t); });
+  return [...by.values()].map((p) => {
+    let left = p.paid, now = 0, later = 0;
+    p.buys.sort((a, b) => (payMonth(a) < payMonth(b) ? -1 : payMonth(a) > payMonth(b) ? 1 : 0)).forEach((t) => { const o = Math.max(0, v(t) - left); left = Math.max(0, left - v(t)); if (payMonth(t) <= month) now += o; else later += o; });
+    return { persona: p.name, debe_este_mes: r2(now), debe_mas_adelante: r2(later), ya_devolvio: r2(p.paid) };
+  });
+}
 
 export function addMonths(m, k) { const [y, mm] = m.split('-').map(Number); const t = y * 12 + mm - 1 + k; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; }
 
@@ -57,6 +68,7 @@ export function overview(d) {
     cuentas: acc.filter((a) => !['Tarjetas de crédito', 'Préstamo'].includes(a.type)).map((a) => ({ nombre: a.name, tipo: a.type, moneda: a.currency, saldo: balance(d, a, day), ...(a.includeInTotal === false ? { aparte_del_total: true } : {}) })),
     tarjetas: acc.filter((a) => a.type === 'Tarjetas de crédito').map((a) => ({ nombre: a.name, moneda: a.currency, ...cardDue(d, a.name, m) })),
     prestamos: (d.loans || []).filter((l) => !l.settled).map((l) => { const a = acc.find((x) => x.name === l.account); return { nombre: l.name, falta_devolver: a ? Math.max(0, -balance(d, a, day)) : null, cuota: l.cuota, cuotas: l.n, primera_cuota: l.firstMonth }; }),
+    me_deben: owed(d, m),
     recordatorios_del_mes: (d.reminders || []).filter((r) => remActive(r, m)).map((r) => ({ nombre: r.name, tipo: r.type, importe: remAmount(r, m), pagado: !!(d.paid || {})[`rem:${r.id}:${m}`] })),
     categorias: { gasto: Object.fromEntries((d.cats?.expense || []).map((c) => [c, d.subs?.[c] || []])), ingreso: Object.fromEntries((d.cats?.income || []).map((c) => [c, d.subs?.[c] || []])) },
     etiquetas: [...new Set([...(d.tagHints || []), ...(d.tx || []).flatMap((t) => t.tags || [])])],
@@ -68,14 +80,15 @@ export function filterTx(d, f) {
   const ty = { gasto: 'expense', ingreso: 'income', transferencia: 'transfer' }[f.tipo], q = norm(f.texto || '').split(' ').filter(Boolean);
   return (d.tx || []).filter((t) => t.date >= from && t.date <= to && (!ty || t.type === ty)
     && (!f.categoria || norm(t.category) === norm(f.categoria)) && (f.subcategoria == null || norm(t.sub) === norm(f.subcategoria))
-    && (!f.cuenta || [t.account, t.from, t.to].some((a) => norm(a) === norm(f.cuenta))) && (!f.etiqueta || (t.tags || []).some((g) => norm(g) === norm(f.etiqueta)))
+    && (!f.cuenta || [t.account, t.from, t.to].some((a) => norm(a) === norm(f.cuenta))) && (!f.persona || norm(t.who) === norm(f.persona)) && (!f.etiqueta || (t.tags || []).some((g) => norm(g) === norm(f.etiqueta)))
     && (f.importe_min == null || t.amount >= f.importe_min) && (f.importe_max == null || t.amount <= f.importe_max)
-    && (!q.length || q.every((w) => norm([t.note, t.merchant, t.category, t.sub, t.account, ...(t.items || []).map((i) => i.desc)].join(' ')).includes(w))));
+    && (!q.length || q.every((w) => norm([t.note, t.who, t.merchant, t.category, t.sub, t.account, ...(t.items || []).map((i) => i.desc)].join(' ')).includes(w))));
 }
 export function row(t) {
   const o = { id: t.id, fecha: t.date, tipo: { expense: 'gasto', income: 'ingreso', transfer: 'transferencia' }[t.type], importe: t.amount };
   if (t.currency !== 'ARS') o.moneda = t.currency;
   if (t.type === 'transfer') { o.desde = t.from; o.hacia = t.to; } else { o.cuenta = t.account; o.categoria = t.category || ''; if (t.sub) o.sub = t.sub; }
+  if (t.who) o.persona = t.who;
   if (t.note) o.nota = t.note; if (t.merchant && t.merchant !== t.note) o.comercio = t.merchant; if (t.tags?.length) o.etiquetas = t.tags;
   if (t.inst) o.cuota = t.inst.join('/'); if (t.dueMonth) o.se_paga = t.dueMonth; if (t.items?.length) o.items = t.items.length;
   if (t.amountTo != null) o.importe_recibido = t.amountTo; if (t.loanId) o.de_un_prestamo = true;

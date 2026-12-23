@@ -234,7 +234,7 @@ $('#tkSave').onclick=()=>{
     const old=TK.editParts;const m=old.find(x=>!x.ticketPart||x.ticketPart[0]===1)||old[0];
     sid=TK.editTicketId||m.id;card=isCard(m.account);n=m.inst?m.inst[1]:1;firstDue=m.inst?m.dueMonth:null;payMonth=(!m.inst&&m.dueMonth)||null;createdAt=m.createdAt||createdAt;
     base={type:'expense',account:m.account,currency:m.currency||curOf(m.account),note,source:m.source||'ticket',createdAt,updatedAt:Date.now()};
-    if(m.tags)base.tags=m.tags;if(m.inboxId)base.inboxId=m.inboxId;if(m.refund)base.refund=m.refund;
+    if(m.tags)base.tags=m.tags;if(m.who)base.who=m.who;if(m.inboxId)base.inboxId=m.inboxId;if(m.refund)base.refund=m.refund;
     DB.tx=DB.tx.filter(x=>!old.includes(x));
   }else{
     const accName=$('#tk-account').value;if(!accName){toast('Elegí la cuenta');return;}

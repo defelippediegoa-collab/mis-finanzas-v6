@@ -21,7 +21,7 @@ function openSheet(id,preset){
   const src=t||preset||{};
   if(fType!=='transfer'){fillCats($('#f-category'),fType==='income'?'income':'expense',src.category);refreshSub(src.sub);fillAccounts($('#f-account'),src.account);if(fType==='expense'&&isCard(src.account))$('#f-paymonth').value=src.dueMonth||(src.date?ymOf(src.date):nx);}
   if(fType==='transfer'){fillAccounts($('#f-account'),t?t.from:(preset?preset.from:undefined));fillAccounts($('#f-to'),t?t.to:(preset?preset.to:undefined));}
-  refreshPayUI();refreshFx();setAmtLabel();refundUI(t);$('#scrim').classList.add('on');
+  refreshPayUI();refreshFx();setAmtLabel();refundUI(t);whoUI(t||preset);$('#scrim').classList.add('on');
 }
 // ---- reintegro (gasto) y confirmación (ingreso pendiente) ----
 function refundUI(t){const isExp=fType==='expense';const w=$('#f-ref-wrap');w.classList.toggle('hidden',!isExp);
@@ -52,7 +52,7 @@ function renderTagChips(){const n={};DB.tx.forEach(t=>(t.tags||[]).forEach(g=>{n
   $('#f-tagchips').innerHTML=all.map(g=>'<button type="button" class="tgc'+(on.has(g)?' on':'')+'" data-g="'+esc(g)+'">#'+esc(g)+'</button>').join('');
   $('#f-tagchips').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const l=tagList(),g=b.dataset.g;$('#f-tags').value=(l.includes(g)?l.filter(x=>x!==g):[...l,g]).join(', ');renderTagChips();});}
 $('#f-tags').oninput=()=>renderTagChips();
-function refreshType(){const tr=fType==='transfer';$('#f-to-wrap').classList.toggle('hidden',!tr);$('#f-cat-wrap').classList.toggle('hidden',tr);$('#f-sub-wrap').classList.toggle('hidden',tr);$('#f-note-wrap').classList.remove('hidden');$('#f-tags-wrap').classList.remove('hidden');$('#f-acc-lbl').textContent=tr?'Desde':'Cuenta';if(!tr){fillCats($('#f-category'),fType==='income'?'income':'expense');refreshSub();}refreshPayUI();refreshFx();}
+function refreshType(){const tr=fType==='transfer';$('#f-to-wrap').classList.toggle('hidden',!tr);$('#f-cat-wrap').classList.toggle('hidden',tr);$('#f-sub-wrap').classList.toggle('hidden',tr);$('#f-note-wrap').classList.remove('hidden');$('#f-tags-wrap').classList.remove('hidden');$('#f-acc-lbl').textContent=tr?'Desde':'Cuenta';if(!tr){fillCats($('#f-category'),fType==='income'?'income':'expense');refreshSub();}refreshPayUI();refreshFx();whoSync();}
 function refreshPayUI(){const card=fType==='expense'&&isCard($('#f-account').value);$('#payModeWrap').classList.toggle('hidden',!card);if(!card){fPay='once';$('#onceExtra').classList.add('hidden');$('#instExtra').classList.add('hidden');$('#subExtra').classList.add('hidden');return;}$('#onceExtra').classList.toggle('hidden',fPay!=='once');$('#instExtra').classList.toggle('hidden',fPay!=='inst');$('#subExtra').classList.toggle('hidden',fPay!=='sub');}
 function refreshSub(s0){const cat=$('#f-category').value;fillSubs($('#f-sub'),cat,s0);}
 function setAmtLabel(){const n=parseInt($('#f-inst').value)||1,amt=parseFloat($('#f-amount').value)||0;if(fType==='expense'&&fPay==='inst'){$('#amtLbl').textContent='Importe total';$('#amtHint').classList.remove('hidden');$('#amtHint').textContent=n>1?('= '+money(amt/n)+' por cuota ('+n+')'):'';}else{$('#amtLbl').textContent='Importe';$('#amtHint').classList.add('hidden');}}
@@ -64,12 +64,13 @@ $('#fab').onclick=()=>{INBOX_EDIT=null;openSheet(null);};$('#closeSheet').onclic
 document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{fType=b.dataset.t;document.querySelectorAll('#typeSeg button').forEach(x=>x.classList.remove('on','inc','tr'));b.classList.add('on');if(fType==='income')b.classList.add('inc');if(fType==='transfer')b.classList.add('tr');fPay='once';document.querySelectorAll('#paySeg button').forEach(x=>x.classList.toggle('on',x.dataset.p==='once'));refreshType();setAmtLabel();});
 document.querySelectorAll('#paySeg button').forEach(b=>b.onclick=()=>{fPay=b.dataset.p;document.querySelectorAll('#paySeg button').forEach(x=>x.classList.toggle('on',x===b));refreshPayUI();setAmtLabel();});
 $('#saveTx').onclick=()=>{
-  const amt=parseFloat($('#f-amount').value);if(!amt||amt<=0){toast('Poné un importe');return;}const date=$('#f-date').value;
+  const amt=parseFloat($('#f-amount').value);if(!amt||amt<=0){toast('Poné un importe');return;}const who=whoVal();if(who===null){toast('Poné el nombre de la persona');return;}const date=$('#f-date').value;
   const tags=$('#f-tags').value.split(',').map(s=>s.trim().toLowerCase().replace(/^#/,'')).filter(Boolean);
   if(editId){const t=DB.tx.find(x=>x.id===editId);const wasHist=t.hist;releaseHist(t);t.amount=amt;t.date=date;t.updatedAt=Date.now();
     if(tags.length)t.tags=tags;else delete t.tags;
     if(fType==='transfer'){t.type='transfer';t.from=$('#f-account').value;t.to=$('#f-to').value;t.currency=curOf(t.from);t.note=$('#f-note').value||'';delete t.account;delete t.category;delete t.sub;}
     else{t.type=fType;t.account=$('#f-account').value;t.category=$('#f-category').value;t.sub=$('#f-sub').value==='—'?'':$('#f-sub').value;t.currency=curOf(t.account);t.note=$('#f-note').value||'';if(fType==='expense'&&isCard(t.account)&&fPay==='once'){t.dueMonth=$('#f-paymonth').value;}else delete t.dueMonth;}
+    if(fType==='transfer')delete t.who;else{const had=!!t.who;setWho(t,who);if(who||had)instSiblings(t).forEach(x=>{if((x.who||'')===who)return;setWho(x,who);if(!who){x.category=t.category;x.sub=t.sub;}x.updatedAt=t.updatedAt;});}
     if(t.type==='expense')applyRefund(t,t.ticketId||t.id,t.inst?t.amount*t.inst[1]:t.amount);else{delete t.refund;}
     persist();$('#scrim').classList.remove('on');cur=new Date(+date.slice(0,4),+date.slice(5,7)-1,1);render();if(detail&&detailRefresh)detailRefresh();toast(wasHist?'Actualizado · ahora afecta el saldo':'Actualizado');return;}
   const ibx=INBOX_EDIT?{source:(INBOX.find(x=>x.id===INBOX_EDIT)||{}).source||'wa',inboxId:INBOX_EDIT}:{}; // vino de Pendientes
@@ -77,7 +78,7 @@ $('#saveTx').onclick=()=>{
     const rec={id:'u'+Date.now(),date,type:'transfer',from,to,amount:amt,currency:fc,note:$('#f-note').value||'',source:'app',createdAt:Date.now(),...ibx};if(tags.length)rec.tags=tags;
     if(fc!==tc){const rate=parseFloat($('#f-rate').value)||DB.usdRate;rec.rate=rate;rec.currencyTo=tc;rec.amountTo=convertAmt(amt,fc,tc,rate);}
     DB.tx.push(rec);}
-  else{const sub=$('#f-sub').value==='—'?'':$('#f-sub').value;const accName=$('#f-account').value;const card=isCard(accName);const base={type:fType,account:accName,category:$('#f-category').value,sub,currency:curOf(accName),note:$('#f-note').value||'',source:'app',createdAt:Date.now(),...ibx};if(tags.length)base.tags=tags;
+  else{const sub=$('#f-sub').value==='—'?'':$('#f-sub').value;const accName=$('#f-account').value;const card=isCard(accName);const base={type:fType,account:accName,category:$('#f-category').value,sub,currency:curOf(accName),note:$('#f-note').value||'',source:'app',createdAt:Date.now(),...ibx};if(tags.length)base.tags=tags;if(who)setWho(base,who);
     if(fType==='expense'&&card&&fPay==='inst'){const n=Math.max(2,parseInt($('#f-inst').value)||2),per=Math.round(amt/n*100)/100;const[fy,fm]=$('#f-due').value.split('-').map(Number);const sid='u'+Date.now();
       for(let i=0;i<n;i++){const pay=new Date(fy,fm-1+i,1); // shiftMonthStr no desborda el mes (31/01 + 1 mes = 28/02, no 03/03)
         DB.tx.push({...base,id:sid+'_'+i,date:shiftMonthStr(date,i),amount:per,dueMonth:ym(pay),purchaseDate:date,inst:[i+1,n],note:(base.note?base.note+' ':'')+'('+(i+1)+'/'+n+')'});}}
@@ -88,7 +89,7 @@ $('#saveTx').onclick=()=>{
   persist();$('#scrim').classList.remove('on');cur=new Date(+date.slice(0,4),+date.slice(5,7)-1,1);render();toast('Guardado');
 };
 $('#dupTx').onclick=()=>{const t=DB.tx.find(x=>x.id===editId);if(!t)return;
-  const preset={type:t.type,amount:t.amount,note:t.note,account:t.account,category:t.category,sub:t.sub,from:t.from,to:t.to,date:shiftMonthStr(t.date,1),tags:t.tags};
+  const preset={type:t.type,amount:t.amount,note:t.note,account:t.account,category:t.category,sub:t.sub,from:t.from,to:t.to,date:shiftMonthStr(t.date,1),tags:t.tags,who:t.who};
   if(t.dueMonth){const dm=new Date(t.dueMonth+'-01T12:00:00');preset.dueMonth=ym(new Date(dm.getFullYear(),dm.getMonth()+1,1));}
   openSheet(null,preset);toast('Duplicado: revisá y guardá');};
 $('#delTx').onclick=()=>{
