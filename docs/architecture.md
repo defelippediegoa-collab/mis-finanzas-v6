@@ -46,6 +46,7 @@ Cuentas y categorías se referencian por **nombre** (herencia de la v55). Renomb
 ## Categorías y reinicio (6.11)
 
 - **Categoría = qué es el gasto.** "Para quién" va en etiquetas (`DB.tagHints` son las sugeridas) y fijo/variable es una marca por subcategoría en `DB.fixed['categoría|sub']`.
+- **Tipo de gasto** (`expKind` en `model.js`): fijo o variable sale de la subcategoría; `ocasional` y `excepcional` son etiquetas reservadas del gasto que le ganan a esa marca (si están las dos, excepcional). Se eligen en el formulario y valen para todas las cuotas de la compra.
 - **Empezar de nuevo** (`views/fresh.js`): archiva la base completa en `localStorage['fin_archive']` y la descarga; arranca con `DEF_CATS`/`DEF_SUBS` y arrastra cuentas con el saldo que confirma el usuario, tarjetas, cuotas futuras, préstamos y recordatorios vigentes. "Volver a los datos anteriores" intercambia ambas bases.
 - **`t.opening`**: consumo de tarjeta anterior al reinicio. Suma en deuda y vencimientos, nunca en gastos del mes.
 - **`t.who`**: compra hecha para otra persona (gasto) o su devolución (ingreso). Mueve saldos, deuda de tarjeta y la vista "caja", pero no entra en gastos, ingresos ni categorías del mes. Va sin categoría. En los totales del mes usar siempre `offMonth(t)` (`app/js/views/owed.js`), que excluye `opening` y `who`; el conector repite la regla en `counts()` y `owed()` de `finance.js`.

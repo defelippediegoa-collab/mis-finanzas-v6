@@ -36,7 +36,7 @@ $('#owedBtn').onclick=openOwed;
 function whoSync(){const on=fType!=='transfer'&&$('#f-who-on').checked;$('#f-who-wrap').classList.toggle('hidden',fType==='transfer');$('#f-who-fields').classList.toggle('hidden',!on);
   $('#f-who-lbl').textContent=fType==='income'?'🤝 Me devuelven algo que compré para otra persona':'🤝 Es para otra persona (me lo devuelve)';
   $('#f-who-hint').textContent=fType==='income'?'No cuenta como ingreso: baja lo que te debe.':'No cuenta como gasto tuyo. Lo seguís en Menú ⋮ → Me deben.';
-  if(fType!=='transfer')['#f-cat-wrap','#f-sub-wrap'].forEach(s=>$(s).classList.toggle('hidden',on));}
+  if(fType!=='transfer')['#f-cat-wrap','#f-sub-wrap'].forEach(s=>$(s).classList.toggle('hidden',on));kindSync();}
 function whoUI(src){$('#f-who-on').checked=!!(src&&src.who);$('#f-who').value=(src&&src.who)||'';$('#who-suggestions').innerHTML=[...whoNames().values()].sort().map(n=>'<option value="'+esc(n)+'">').join('');whoSync();}
 // '' = es propio · null = tildado sin nombre · texto = la persona (con la escritura ya usada, si existe)
 function whoVal(){if(fType==='transfer'||!$('#f-who-on').checked)return'';const v=$('#f-who').value.trim().replace(/\s+/g,' ').slice(0,40);return normKey(v)?(whoNames().get(normKey(v))||v):null;}

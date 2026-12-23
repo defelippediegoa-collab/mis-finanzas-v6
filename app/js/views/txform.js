@@ -47,14 +47,21 @@ function applyRefund(t,refOf,amtTotal){const on=$('#f-ref-on').checked;const lin
   if(linked){if(linked.pending){linked.amount=v.amount;linked.account=v.account;linked.currency=curOf(v.account);linked.date=v.due;linked.updatedAt=Date.now();}}
   else createRefundIncome(refOf,{amount:v.amount,account:v.account,due:v.due,note:'Reintegro '+(v.pct?v.pct+'% ':'')+(t.merchant||stripInst(t.note)||t.category||'')});}
 // Etiquetas frecuentes como chips: un toque agrega o quita
-function tagList(){return $('#f-tags').value.split(',').map(s=>s.trim().toLowerCase().replace(/^#/,'')).filter(Boolean);}
-function renderTagChips(){const n={};DB.tx.forEach(t=>(t.tags||[]).forEach(g=>{n[g]=(n[g]||0)+1;}));const all=[...new Set([...(DB.tagHints||[]),...Object.keys(n).sort((a,b)=>n[b]-n[a])])].slice(0,10);const on=new Set(tagList());
+function tagList(){return[...new Set($('#f-tags').value.split(',').map(s=>fixTag(s.trim().toLowerCase().replace(/^#/,''))).filter(Boolean))];}
+// Tipo de gasto: el primer botón muestra lo que ya dice la subcategoría (fijo/variable); los otros dos ponen la etiqueta.
+function kindSync(){const show=fType==='expense'&&!$('#f-who-on').checked;$('#f-kind-wrap').classList.toggle('hidden',!show);if(!show)return;
+  const k=kindTag({tags:tagList()}),s=$('#f-sub').value,fx=isFixed({category:$('#f-category').value,sub:s==='—'?'':s});
+  $('#f-kind').querySelectorAll('.tgc').forEach(b=>{if(!b.dataset.k)b.textContent=fx?'Fijo':'Variable';b.classList.toggle('on',b.dataset.k===k);});
+  $('#f-kind-hint').textContent=k==='ocasional'?'Pasa cada tanto y es esperable: un cumpleaños, el service del auto.':k==='excepcional'?'No lo esperabas y no debería repetirse: una rotura, una urgencia.':(fx?'Fijo':'Variable')+' según la subcategoría.';}
+$('#f-kind').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const o={tags:tagList()};setKind(o,b.dataset.k);$('#f-tags').value=(o.tags||[]).join(', ');renderTagChips();});
+$('#f-sub').addEventListener('change',()=>kindSync());
+function renderTagChips(){const n={};DB.tx.forEach(t=>(t.tags||[]).forEach(g=>{n[g]=(n[g]||0)+1;}));const all=[...new Set([...(DB.tagHints||[]),...Object.keys(n).sort((a,b)=>n[b]-n[a])])].filter(g=>!KIND_TAGS.includes(fixTag(g))).slice(0,10);const on=new Set(tagList());
   $('#f-tagchips').innerHTML=all.map(g=>'<button type="button" class="tgc'+(on.has(g)?' on':'')+'" data-g="'+esc(g)+'">#'+esc(g)+'</button>').join('');
-  $('#f-tagchips').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const l=tagList(),g=b.dataset.g;$('#f-tags').value=(l.includes(g)?l.filter(x=>x!==g):[...l,g]).join(', ');renderTagChips();});}
+  $('#f-tagchips').querySelectorAll('.tgc').forEach(b=>b.onclick=()=>{const l=tagList(),g=b.dataset.g;$('#f-tags').value=(l.includes(g)?l.filter(x=>x!==g):[...l,g]).join(', ');renderTagChips();});kindSync();}
 $('#f-tags').oninput=()=>renderTagChips();
 function refreshType(){const tr=fType==='transfer';$('#f-to-wrap').classList.toggle('hidden',!tr);$('#f-cat-wrap').classList.toggle('hidden',tr);$('#f-sub-wrap').classList.toggle('hidden',tr);$('#f-note-wrap').classList.remove('hidden');$('#f-tags-wrap').classList.remove('hidden');$('#f-acc-lbl').textContent=tr?'Desde':'Cuenta';if(!tr){fillCats($('#f-category'),fType==='income'?'income':'expense');refreshSub();}refreshPayUI();refreshFx();whoSync();}
 function refreshPayUI(){const card=fType==='expense'&&isCard($('#f-account').value);$('#payModeWrap').classList.toggle('hidden',!card);if(!card){fPay='once';$('#onceExtra').classList.add('hidden');$('#instExtra').classList.add('hidden');$('#subExtra').classList.add('hidden');return;}$('#onceExtra').classList.toggle('hidden',fPay!=='once');$('#instExtra').classList.toggle('hidden',fPay!=='inst');$('#subExtra').classList.toggle('hidden',fPay!=='sub');}
-function refreshSub(s0){const cat=$('#f-category').value;fillSubs($('#f-sub'),cat,s0);}
+function refreshSub(s0){const cat=$('#f-category').value;fillSubs($('#f-sub'),cat,s0);kindSync();}
 function setAmtLabel(){const n=parseInt($('#f-inst').value)||1,amt=parseFloat($('#f-amount').value)||0;if(fType==='expense'&&fPay==='inst'){$('#amtLbl').textContent='Importe total';$('#amtHint').classList.remove('hidden');$('#amtHint').textContent=n>1?('= '+money(amt/n)+' por cuota ('+n+')'):'';}else{$('#amtLbl').textContent='Importe';$('#amtHint').classList.add('hidden');}}
 function refreshFx(){if(fType!=='transfer'){$('#fxExtra').classList.add('hidden');return;}const fc=curOf($('#f-account').value),tc=curOf($('#f-to').value);const cross=fc&&tc&&fc!==tc;$('#fxExtra').classList.toggle('hidden',!cross);if(cross){if(!$('#f-rate').value)$('#f-rate').value=DB.usdRate;const amt=parseFloat($('#f-amount').value)||0,rate=parseFloat($('#f-rate').value)||DB.usdRate;$('#fxToLbl').textContent='Recibe ('+tc+')';$('#f-amountto').value=money(convertAmt(amt,fc,tc,rate),tc);$('#fxHint').textContent='Cambio de '+fc+' a '+tc+'.';}}
 $('#f-amount').oninput=()=>{setAmtLabel();refreshFx();};$('#f-inst').oninput=setAmtLabel;$('#f-rate').oninput=refreshFx;$('#f-category').onchange=()=>refreshSub();
@@ -65,9 +72,10 @@ document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{fType=b.d
 document.querySelectorAll('#paySeg button').forEach(b=>b.onclick=()=>{fPay=b.dataset.p;document.querySelectorAll('#paySeg button').forEach(x=>x.classList.toggle('on',x===b));refreshPayUI();setAmtLabel();});
 $('#saveTx').onclick=()=>{
   const amt=parseFloat($('#f-amount').value);if(!amt||amt<=0){toast('Poné un importe');return;}const who=whoVal();if(who===null){toast('Poné el nombre de la persona');return;}const date=$('#f-date').value;
-  const tags=$('#f-tags').value.split(',').map(s=>s.trim().toLowerCase().replace(/^#/,'')).filter(Boolean);
+  const tags=tagList();
   if(editId){const t=DB.tx.find(x=>x.id===editId);const wasHist=t.hist;releaseHist(t);t.amount=amt;t.date=date;t.updatedAt=Date.now();
-    if(tags.length)t.tags=tags;else delete t.tags;
+    const k0=kindTag(t);if(tags.length)t.tags=tags;else delete t.tags;
+    if(t.type==='expense'&&kindTag(t)!==k0)instSiblings(t).forEach(x=>{setKind(x,kindTag(t));x.updatedAt=Date.now();}); // vale para toda la compra en cuotas
     if(fType==='transfer'){t.type='transfer';t.from=$('#f-account').value;t.to=$('#f-to').value;t.currency=curOf(t.from);t.note=$('#f-note').value||'';delete t.account;delete t.category;delete t.sub;}
     else{t.type=fType;t.account=$('#f-account').value;t.category=$('#f-category').value;t.sub=$('#f-sub').value==='—'?'':$('#f-sub').value;t.currency=curOf(t.account);t.note=$('#f-note').value||'';if(fType==='expense'&&isCard(t.account)&&fPay==='once'){t.dueMonth=$('#f-paymonth').value;}else delete t.dueMonth;}
     if(fType==='transfer')delete t.who;else{const had=!!t.who;setWho(t,who);if(who||had)instSiblings(t).forEach(x=>{if((x.who||'')===who)return;setWho(x,who);if(!who){x.category=t.category;x.sub=t.sub;}x.updatedAt=t.updatedAt;});}

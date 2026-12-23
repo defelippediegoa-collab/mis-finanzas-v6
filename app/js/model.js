@@ -8,6 +8,12 @@ function effects(name,filter){let s=0;DB.tx.forEach(t=>{if(t.hist||t.pending)ret
 function refundCat(){const c=['Reintegros','Por Devoluciones'].find(x=>DB.cats.income.includes(x));if(c)return c;DB.cats.income.push('Reintegros');return'Reintegros';}
 // ¿Es un gasto fijo? La marca vive en DB.fixed['categoría|sub'] y se cambia en el administrador de categorías.
 function isFixed(t){return !!(DB.fixed&&DB.fixed[(t.category||'')+'|'+(t.sub||'')]);}
+// Ocasional y excepcional dependen de cada gasto, no de la subcategoría: son dos etiquetas reservadas que le ganan a fijo/variable.
+const KIND_TAGS=['ocasional','excepcional'];
+function fixTag(g){return /^oca[sc]ional(es)?$/.test(g)?'ocasional':/^exc?ep?cional(es)?$/.test(g)?'excepcional':g;}
+function kindTag(t){const l=(t.tags||[]).map(fixTag);return l.includes('excepcional')?'excepcional':l.includes('ocasional')?'ocasional':'';}
+function setKind(t,k){const l=(t.tags||[]).filter(g=>!KIND_TAGS.includes(fixTag(g)));if(k)l.push(k);if(l.length)t.tags=l;else delete t.tags;}
+function expKind(t){return kindTag(t)||(isFixed(t)?'fijo':'variable');}
 // Reintegro: ingreso pendiente "Por Devoluciones" ligado al gasto (por id) o al ticket (por ticketId)
 function createRefundIncome(refOf,o){const rc=refundCat();
   const rec={id:'u'+Date.now()+'r'+Math.floor(Math.random()*900),date:o.due||localDate(),type:'income',account:o.account,category:rc,sub:'',amount:Math.round(o.amount*100)/100,currency:curOf(o.account),note:o.note||'Reintegro',pending:true,refundOf:refOf,source:'app',createdAt:Date.now()};DB.tx.push(rec);return rec;}
